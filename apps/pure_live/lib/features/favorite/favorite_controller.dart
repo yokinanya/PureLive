@@ -10,6 +10,7 @@ import 'package:live_store/live_store.dart';
 import 'package:pure_live/app/services.dart';
 import 'package:pure_live/features/favorite/favorite_refresh_scope.dart';
 import 'package:pure_live/features/favorite/favorite_rules.dart';
+import 'package:pure_live/features/favorite/follow_associations.dart';
 import 'package:pure_live/features/favorite/follow_refresher.dart';
 import 'package:pure_live/features/favorite/live_alert_watch.dart';
 import 'package:pure_live/features/favorite/live_alerts.dart';
@@ -99,6 +100,40 @@ final class FavoriteController extends ChangeNotifier {
 
   /// The follows, in the user's order; empty until [loaded].
   List<LiveRoom> rooms = const [];
+  List<RoomAssociationGroup> _associationGroups = const [];
+  Map<String, LiveRoom> _associatedObservations = const {};
+
+  /// View of the associated groups rooted in this controller's follows.
+  Map<String, FollowAssociation> get associations =>
+      projectFollowAssociations(follows: rooms, groups: _associationGroups, observations: _associatedObservations);
+
+  /// Live cards use one representative follow for each associated group.
+  List<LiveRoom> liveCardAnchors(String forPlatform, Map<String, FollowAssociation> projected) {
+    final visible = roomsFor(FollowGroup.live, forPlatform);
+    final knownTags = tags.map((tag) => tag.id).toSet();
+    final candidates = viewId == null
+        ? rooms.where(
+            (room) => onPlatform(room, forPlatform) && matchesRoomTag(room, tagId, assignments, knownTags: knownTags),
+          )
+        : [...roomsFor(FollowGroup.replay, forPlatform), ...roomsFor(FollowGroup.offline, forPlatform)];
+    final shownGroups = <String>{};
+    return [...visible, ...candidates.where((room) => !room.isLiveNow)]
+        .where((room) {
+          final group = projected[room.identityKey];
+          return group == null ? room.isLiveNow : group.live.isNotEmpty && shownGroups.add(group.id);
+        })
+        .toList(growable: false);
+  }
+
+  void _updateAssociations(List<RoomAssociationGroup> groups) {
+    _associationGroups = groups;
+    final keys = {for (final group in groups) ...group.rooms.map((room) => room.identityKey)};
+    _associatedObservations = {
+      for (final entry in _associatedObservations.entries)
+        if (keys.contains(entry.key)) entry.key: entry.value,
+    };
+    _notify();
+  }
 
   /// The tags, in the user's order.
   List<StoreTag> tags = const [];
@@ -274,6 +309,7 @@ final class FavoriteController extends ChangeNotifier {
         }, onError: _logError),
       )
       ..add(store.followRefresh.watch().listen(_viewsChanged, onError: _logError))
+      ..add(store.roomTools.watchAssociations().listen(_updateAssociations, onError: _logError))
       ..add(
         store.roomListPreferences.watch().listen((value) {
           final before = listOrder;
@@ -451,6 +487,7 @@ final class FavoriteController extends ChangeNotifier {
     unawaited(
       refreshExact(
         selected,
+        includeAssociations: true,
         bypassCooldown: false,
         cancelled: () => _disposed || _categoryStop != owner,
         whenCancelled: owner.future,
@@ -517,6 +554,7 @@ final class FavoriteController extends ChangeNotifier {
   Future<FollowRefreshOutcome> refreshExact(
     Iterable<LiveRoom> selected, {
     bool bypassCooldown = true,
+    bool includeAssociations = false,
     bool Function()? cancelled,
     Future<void>? whenCancelled,
     bool Function(String identity)? admit,
@@ -535,6 +573,7 @@ final class FavoriteController extends ChangeNotifier {
         bypassCooldown: bypassCooldown,
         alert: false,
         appendLiveTargets: false,
+        includeAssociations: includeAssociations,
         cancelled: cancelled,
         whenCancelled: whenCancelled,
         admit: admit,
@@ -628,6 +667,7 @@ final class FavoriteController extends ChangeNotifier {
     required bool bypassCooldown,
     required bool alert,
     bool appendLiveTargets = true,
+    bool includeAssociations = true,
     bool Function()? cancelled,
     Future<void>? whenCancelled,
     bool Function(String identity)? admit,
@@ -660,10 +700,14 @@ final class FavoriteController extends ChangeNotifier {
 
     Future<({List<LiveRoom> rooms, Map<String, List<RoomLiveOpenTicket>> tickets, String revision})> prepare({
       bool refreshFull = false,
-    }) async => _withLiveOpenTargets(
-      resolveTargets == null ? (refreshFull && full ? rooms : targets) : await resolveTargets(),
-      appendMissing: appendLiveTargets,
-    );
+    }) async {
+      final base = resolveTargets == null ? (refreshFull && full ? rooms : targets) : await resolveTargets();
+      final expanded = includeAssociations && base.isNotEmpty
+          ? expandFollowAssociations(base, await store.roomTools.associations())
+          : base;
+      return _withLiveOpenTargets(expanded, appendMissing: appendLiveTargets);
+    }
+
     var prepared = await prepare();
     if (stopped()) return cancelledResult;
     if (prepared.rooms.isEmpty) return const FollowRefreshOutcome();
@@ -757,6 +801,7 @@ final class FavoriteController extends ChangeNotifier {
       liveAlerts?.observe(result.rooms, covered: _covered(), quiet: !alert);
       if (_backgroundOn) _track(_writeWatch());
       lastFailed = result.failed;
+      _rememberAssociatedRooms(result.rooms);
       if (result.rooms.isNotEmpty) await store.follows.update(result.rooms);
       if (full) lastFullRefreshAt = _now();
       return FollowRefreshOutcome(
@@ -775,6 +820,15 @@ final class FavoriteController extends ChangeNotifier {
       if (!_disposed) progress.value = null;
       _notify();
     }
+  }
+
+  void _rememberAssociatedRooms(List<LiveRoom> checked) {
+    final memberKeys = {for (final group in _associationGroups) ...group.rooms.map((room) => room.identityKey)};
+    _associatedObservations = {
+      ..._associatedObservations,
+      for (final room in checked)
+        if (memberKeys.contains(room.identityKey)) room.identityKey: room,
+    };
   }
 
   void _reselected() {

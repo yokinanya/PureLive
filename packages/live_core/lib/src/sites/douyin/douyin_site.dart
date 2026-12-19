@@ -97,6 +97,7 @@ final class DouyinSite extends LiveSite
     DateTime Function()? now,
     Random? random,
     bool Function()? preferH264,
+    bool Function()? incognito,
   }) {
     final source = random ?? Random.secure();
     final clock = now ?? DateTime.now;
@@ -107,10 +108,11 @@ final class DouyinSite extends LiveSite
       DouyinSigner.visitorId(source),
       DouyinSigner(userAgent: DouyinApi.userAgent, now: clock, random: source),
       preferH264 ?? () => true,
+      incognito ?? () => false,
     );
   }
 
-  new _(this.http, this._cookies, this._now, this.visitorId, this._signer, this._preferH264);
+  new _(this.http, this._cookies, this._now, this.visitorId, this._signer, this._preferH264, this._incognito);
 
   /// Transport.
   final LiveHttp http;
@@ -126,6 +128,8 @@ final class DouyinSite extends LiveSite
   /// Whether H.264 is preferred, in which case no room page is fetched for
   /// HEVC (the room page is the only source of Douyin's HEVC streams).
   final bool Function() _preferH264;
+  final bool Function() _incognito;
+  final _guestSession = _Session('');
   _Session? _session;
 
   /// Rooms the recommendation draws already delivered since page 1.
@@ -149,6 +153,7 @@ final class DouyinSite extends LiveSite
 
   /// The session of the current cookie; a changed cookie starts a new one.
   _Session _current() {
+    if (_incognito()) return _guestSession;
     final login = _login();
     final session = _session;
     if (session != null && session.login == login) return session;
@@ -393,9 +398,10 @@ final class DouyinSite extends LiveSite
     if (text.isEmpty) return const [];
     final count = pageSize.clamp(1, 50);
     final offset = count * ((page < 1 ? 1 : page) - 1);
-    final cookie = await _cookie();
+    final login = _login();
+    final cookie = login.isEmpty ? await _cookie() : login;
     final headers = DouyinApi.searchHeaders(text, cookie);
-    SiteError? accessFailure;
+    SiteError? failure;
     var directAnswered = false;
     for (final (path, extra) in [
       (
@@ -428,14 +434,14 @@ final class DouyinSite extends LiveSite
         directAnswered = true;
         if (rooms.isNotEmpty) return rooms;
       } on SiteError catch (error) {
-        if (error is NeedsLogin || error is RiskControl) accessFailure ??= error;
+        failure ??= error;
         continue;
       }
     }
-    final fallback = await _searchByPartition(text, count: count, offset: offset, cookie: cookie);
+    final fallback = await _searchByPartition(text, count: count, offset: offset, cookie: await _cookie());
     // A matched category is useful even when guest direct search is refused.
     // An empty category lookup does not prove that the keyword has no rooms.
-    if (fallback.isEmpty && !directAnswered && accessFailure != null) throw accessFailure;
+    if (fallback.isEmpty && !directAnswered && failure != null) throw failure;
     return fallback;
   }
 

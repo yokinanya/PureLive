@@ -63,7 +63,8 @@ void main() {
     final store = await memoryStore();
     final controller = multiviewController(store, RoomsSite());
     await controller.start();
-    expect(controller.mixAudio, isFalse);
+    expect(controller.mixAudio, isTrue);
+    await controller.setMixAudio(enabled: false);
     for (var i = 0; i < 4; i++) {
       await controller.assign(i, pickRoom('$i'));
       await controller.setVolume(i, (i + 1) / 5, save: true);
@@ -168,6 +169,7 @@ void main() {
 
   test('a picked room plays, becomes the sound and the others stay silent', () async {
     final store = await memoryStore();
+    await store.settings.set(Settings.multiviewMixAudio, false);
     await store.settings.set(Settings.roomVolumes, {roomVolumeKey(SiteIds.bilibili, '2'): 0.4});
     await store.settings.set(Settings.preferResolution, '超清');
     final site = RoomsSite();

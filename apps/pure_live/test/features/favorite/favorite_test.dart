@@ -119,6 +119,39 @@ Future<LiveStore> memoryStore() => LiveStore.memory(cipher: FakeCipher());
 const _order = FollowOrder(preferRealOnline: false, realOnlinePlatforms: {}, tags: []);
 
 void main() {
+  test('refresh follows once per associated room and show one live card without adding follows', () async {
+    final store = await memoryStore();
+    addTearDown(store.close);
+    final anchor = room('bilibili', '1', status: LiveStatus.offline);
+    final live = room('twitch', '2', status: LiveStatus.live);
+    final missing = room('youtube', '3');
+    await store.follows.replaceAll([anchor]);
+    await store.roomTools.associate(anchor, live);
+    await store.roomTools.associate(anchor, missing);
+    final bilibili = FakeSite('bilibili', {'1': anchor});
+    final twitch = FakeSite('twitch', {'2': live});
+    final youtube = FakeSite('youtube', {});
+    final controller = FavoriteController(
+      store: store,
+      refresher: FollowRefresher(
+        sites: SiteRegistry({'bilibili': () => bilibili, 'twitch': () => twitch, 'youtube': () => youtube}),
+      ),
+    )..start();
+    addTearDown(controller.dispose);
+    await controller.firstCheck;
+
+    expect(bilibili.requested, ['1']);
+    expect(twitch.requested, ['2']);
+    expect(youtube.requested, ['3']);
+    expect((await store.follows.all()).map((room) => room.identityKey), [anchor.identityKey]);
+    final associations = controller.associations;
+    expect(controller.liveCardAnchors(allPlatforms, associations).map((room) => room.identityKey), [
+      anchor.identityKey,
+    ]);
+    expect(associations[anchor.identityKey]?.live.map((room) => room.identityKey), [live.identityKey]);
+    expect(associations[anchor.identityKey]?.pending, 1);
+  });
+
   group('rules', () {
     test('issue231: untagged filter keeps matching unassigned rooms instead of returning an empty grid', () {
       final rooms = [

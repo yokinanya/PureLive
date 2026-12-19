@@ -87,6 +87,7 @@ _Setup _setup(
   CookieVault? cookies,
   Map<String, List<ReplaySample>> script = const {},
   int Function()? storedUid,
+  bool Function()? incognito,
 }) {
   final http = ReplayHttp([
     ...extra,
@@ -101,6 +102,7 @@ _Setup _setup(
           }),
     cookies: cookies,
     storedUid: storedUid,
+    incognito: incognito,
     now: () => _now,
     sleep: (duration) async => sleeps.add(duration),
   );
@@ -736,6 +738,37 @@ void main() {
   });
 
   group('account', () {
+    test('sendDanmaku posts with the account for an offline room and rejects incognito', () async {
+      final vault = MemoryCookieVault()..set('bilibili', 'SESSDATA=fixture; bili_jct=csrf-fixture');
+      addTearDown(vault.dispose);
+      var incognito = true;
+      final (:site, :http, sleeps: _) = _setup(
+        const [],
+        cookies: vault,
+        incognito: () => incognito,
+        extra: [
+          ReplaySample(
+            method: 'POST',
+            url: Uri.https('api.live.bilibili.com', '/msg/send'),
+            status: 200,
+            bytes: utf8.encode('{"code":0,"message":""}'),
+          ),
+        ],
+      );
+      final room = LiveRoom(roomId: '123', platform: 'bilibili', liveStatus: LiveStatus.offline);
+      await expectLater(site.sendDanmaku(room: room, message: '  测试  '), throwsA(isA<NeedsLogin>()));
+      expect(http.requests, isEmpty);
+
+      incognito = false;
+      await site.sendDanmaku(room: room, message: '  测试  ');
+      final request = http.requests.single;
+      expect(request.headers['cookie'], 'SESSDATA=fixture; bili_jct=csrf-fixture');
+      final form = Uri.splitQueryString(utf8.decode(request.body!));
+      expect(form, containsPair('roomid', '123'));
+      expect(form, containsPair('msg', '测试'));
+      expect(form, containsPair('csrf', 'csrf-fixture'));
+    });
+
     test('QR code, waiting and confirmed polls; the cookie comes from Set-Cookie', () async {
       final setup = _setup(
         ['S15-generate', 'S15-poll-86101'],

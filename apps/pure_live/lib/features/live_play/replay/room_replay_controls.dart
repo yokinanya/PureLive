@@ -6,7 +6,6 @@ import 'package:live_vod/live_vod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pure_live/features/live_play/buttons/stream_menu.dart';
 import 'package:pure_live/features/live_play/layout/room_panel.dart';
-import 'package:pure_live/features/live_play/local_interaction/local_composer.dart';
 import 'package:pure_live/features/live_play/logic/room_controller.dart';
 import 'package:pure_live/features/live_play/replay/replay_scrub.dart';
 import 'package:pure_live/features/live_play/replay/replay_seek_preview.dart';
@@ -338,7 +337,7 @@ class RoomReplayInfo extends StatelessWidget {
 /// Replay tab and side-panel content, without changing the live tabs.
 class RoomReplayLibrary extends StatelessWidget {
   /// Lists real segments and loaded creator recordings only.
-  const new({required this.controller, this.onClose, this.withComposer = false, super.key});
+  const new({required this.controller, this.onClose, super.key});
 
   /// Existing room owner.
   final LiveRoomController controller;
@@ -346,8 +345,6 @@ class RoomReplayLibrary extends StatelessWidget {
   /// Side-panel choices close it first.
   final VoidCallback? onClose;
 
-  /// Preserves the original local-danmaku composer beneath the list.
-  final bool withComposer;
   @override
   Widget build(BuildContext context) =>
       ListenableBuilder(listenable: controller, builder: (context, _) => _content(context));
@@ -411,6 +408,6 @@ class RoomReplayLibrary extends StatelessWidget {
           ),
       ],
     );
-    return withComposer ? LocalComposerBelow(child: list) : list;
+    return list;
   }
 }

@@ -81,6 +81,12 @@ abstract final class Settings {
   /// Opt-in simultaneous audio in multiview; each cell keeps its room volume.
   static const BoolSetting multiviewMixAudio = _AppSettings.multiviewMixAudio;
 
+  /// Use a guest identity for Bilibili live viewing.
+  static const BoolSetting bilibiliIncognito = _AppSettings.bilibiliIncognito;
+
+  /// Use a guest identity for Douyin live browsing and viewing.
+  static const BoolSetting douyinIncognito = _AppSettings.douyinIncognito;
+
   /// Optional full-screen multiview chrome hiding; upgrades retain visible controls.
   static const BoolSetting multiviewAutoHideControls = _AppSettings.multiviewAutoHideControls;
 

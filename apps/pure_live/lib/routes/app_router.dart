@@ -105,7 +105,6 @@ final Map<String, PageBuilder> pageRoutes = {
   RoutePath.kSettingsTags: (route) => TagsPage(route: route),
   RoutePath.kRemoteSync: (route) => RemoteReceiverPage(route: route),
   RoutePath.kPlaybackRemote: (route) => buildSettingsRoutePage(route)!,
-  RoutePath.kLocalInteraction: (route) => buildSettingsRoutePage(route)!,
   RoutePath.kLogs: (route) => buildSettingsRoutePage(route)!,
 };
 

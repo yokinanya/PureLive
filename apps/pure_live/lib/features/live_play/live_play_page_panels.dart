@@ -57,19 +57,6 @@ extension _LivePlayPagePanels on _LivePlayPageState {
         child: IptvGuideView(controller: controller, onClose: _panels.close, reveal: _guideReveal),
       ),
     ),
-    // U.2k: the local interaction and its style page; the style by itself
-    // from a composer's star.
-    RoomPanelKind.localInteraction => LocalInteractionPanel(
-      key: const ValueKey('panel-local'),
-      onClose: _panels.close,
-      dragToClose: portrait,
-    ),
-    RoomPanelKind.localStyle => LocalInteractionPanel(
-      key: const ValueKey('panel-local-style'),
-      onClose: _panels.close,
-      dragToClose: portrait,
-      startWithStyle: true,
-    ),
     // U.2m: switch rooms in place.
     RoomPanelKind.switchRoom => RoomSwitchPanel(
       key: const ValueKey('panel-switch'),

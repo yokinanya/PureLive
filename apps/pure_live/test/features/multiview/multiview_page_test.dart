@@ -828,6 +828,9 @@ void main() {
     for (final room in ['1', '2', '3', '4']) {
       await _pick(tester, room);
     }
+    expect(_key('multiview-audio-badge'), findsNWidgets(4));
+    await tester.tap(_key('multiview-mix-audio'));
+    await _wait(tester);
     expect(_key('multiview-audio-badge'), findsOneWidget);
     await tester.tap(_key('multiview-mix-audio'));
     await _wait(tester);
@@ -969,6 +972,8 @@ void main() {
 
   testWidgets('portrait: toolbar, 16:9 cells above, the selected cell and the picker below', (tester) async {
     final (services, _) = await _pump(tester, const Size(393, 852));
+    await tester.runAsync(() => services.store.settings.set(Settings.multiviewMixAudio, false));
+    await _wait(tester);
     expect(find.text('多画面'), findsOneWidget);
 
     // c10: one row; the words alone on a phone; the live room's danmaku

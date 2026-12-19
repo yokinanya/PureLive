@@ -238,28 +238,18 @@ void main() {
       controller.dispose();
     });
 
-    test('"只显示值钱的礼物": cheap gifts stay out; turning it on takes the cheap lines away, local ones stay', () async {
+    test('"只显示值钱的礼物": turning it on takes cheap lines away and keeps valuable gifts', () async {
       final (controller, _) = await open();
       danmaku
         ..emit(DanmakuReceived(_gift('甲', '小心心', value: 1000, messageId: '1')))
         ..emit(DanmakuReceived(_gift('乙', '告白气球', value: 52000, messageId: '2')));
-      controller.addLocal(
-        const LiveMessage(
-          type: LiveMessageType.gift,
-          userName: '我',
-          message: '本地礼物 ×1',
-          color: LiveMessageColor.white,
-          isLocal: true,
-        ),
-        fly: false,
-      );
       await store.settings.set(Settings.chatGiftsAboveTier, true);
       await Future<void>.delayed(const Duration(milliseconds: 20));
-      expect(giftLines(controller), ['乙 告白气球 ×1', '我 本地礼物 ×1']);
+      expect(giftLines(controller), ['乙 告白气球 ×1']);
       danmaku
         ..emit(DanmakuReceived(_gift('丙', '小心心', value: 1000, messageId: '3')))
         ..emit(DanmakuReceived(_gift('丁', '飞机', value: 100000, messageId: '4')));
-      expect(giftLines(controller), ['乙 告白气球 ×1', '我 本地礼物 ×1', '丁 飞机 ×1']);
+      expect(giftLines(controller), ['乙 告白气球 ×1', '丁 飞机 ×1']);
       controller.dispose();
     });
 

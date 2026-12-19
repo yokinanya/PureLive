@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -167,7 +166,9 @@ class _DanmakuFontName extends ConsumerWidget {
     final id = watchSetting(ref, Settings.danmakuFontFamilyName);
     final library = ref.watch(fontLibraryProvider);
     final isDefault = id.isEmpty || id == Settings.danmakuFontFamilyName.defaultValue;
-    final systemName = !kIsWeb && Platform.isWindows ? 'Microsoft YaHei' : i18n('font_system_default');
+    final systemName = !kIsWeb && defaultTargetPlatform == TargetPlatform.windows
+        ? 'Microsoft YaHei'
+        : i18n('font_system_default');
     final theme = Theme.of(context);
     return ListenableBuilder(
       listenable: library,

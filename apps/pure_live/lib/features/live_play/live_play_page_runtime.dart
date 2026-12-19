@@ -119,14 +119,6 @@ extension _LivePlayPageRuntime on _LivePlayPageState {
     _reconnect = runtime.reconnect;
     final store = ref.read(storeProvider);
     final settings = store.settings;
-    _local = LocalRoomSession(
-      interaction: ref.read(localInteractionProvider),
-      room: controller,
-      overlayShown: () => localOverlayShown(settings),
-      toast: (message) => AppNavigator.toast(message),
-      // D08.1 c6: what was sent here before comes back.
-      events: store.localEvents,
-    );
     _mini =
         RoomMiniWindow(
             controller: controller,
@@ -190,8 +182,6 @@ extension _LivePlayPageRuntime on _LivePlayPageState {
     _controller?.removeListener(_syncAutoRoomSwitch);
     unawaited(_autoRoomStates?.cancel());
     _autoRoomStates = null;
-    _local?.dispose();
-    _local = null;
     _mini
       ?..removeListener(_onMini)
       ..dispose();

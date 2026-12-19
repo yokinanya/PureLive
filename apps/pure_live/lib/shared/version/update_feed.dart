@@ -504,15 +504,24 @@ class UpdateFeed {
   /// [githubOrigin] retains the stored preference's identity; both values use
   /// official sources. `sourceUrls` injects deterministic offline source races
   /// without adding automatic production mirrors. [now] bypasses stale caches.
-  new(this.http, {required this.githubOrigin, String? platform, DateTime Function()? now, this._sourceUrls})
-    : platform = platform ?? currentUpdatePlatform(),
-      _now = now ?? DateTime.now;
+  new(
+    this.http, {
+    required this.githubOrigin,
+    String? platform,
+    DateTime Function()? now,
+    this._sourceUrls,
+    this.hasReleaseSource = true,
+  }) : platform = platform ?? currentUpdatePlatform(),
+       _now = now ?? DateTime.now;
 
   /// Transport.
   final LiveHttp http;
 
   /// Legacy source preference, kept for persisted settings compatibility.
   final bool githubOrigin;
+
+  /// Whether this build has a source publishing compatible installers.
+  final bool hasReleaseSource;
 
   /// The `platforms` key of `version.json`.
   final String platform;
@@ -556,7 +565,7 @@ class UpdateFeed {
   /// good answers, and a fast stale mirror cannot defeat a newer response.
   /// This is not proof that an unreachable origin has no newer publication.
   Future<UpdateInfo?> latest({Duration timeout = const Duration(seconds: 10)}) async {
-    if (!isActive) return null;
+    if (!isActive || !hasReleaseSource) return null;
     final sources = _sources('assets/version.json');
     final tokens = [for (final _ in sources) CancelToken()];
     _requests.addAll(tokens);
@@ -601,7 +610,7 @@ class UpdateFeed {
   /// [matching] check ignores empty/stale histories until matching assets
   /// arrive; the unfiltered history browser retains its original behavior.
   Future<List<ReleaseInfo>?> releases({Duration timeout = const Duration(seconds: 15), UpdateInfo? matching}) async {
-    if (!isActive) return null;
+    if (!isActive || !hasReleaseSource) return null;
     final result = await raceFirst<List<ReleaseInfo>>(_sources('assets/releases.json'), (url, cancel) async {
       if (!isActive) return null;
       _requests.add(cancel);
@@ -696,7 +705,7 @@ final Provider<UpdateFeed> updateFeedProvider = Provider<UpdateFeed>((ref) {
       return selected is bool ? selected : services.store.settings.get(Settings.useGitHubOriginForUpdates);
     }),
   );
-  final feed = UpdateFeed(services.http, githubOrigin: origin);
+  final feed = UpdateFeed(services.http, githubOrigin: origin, hasReleaseSource: false);
   ref.onDispose(feed.deactivate);
   return feed;
 });

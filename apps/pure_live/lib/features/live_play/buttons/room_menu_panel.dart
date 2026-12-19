@@ -93,9 +93,8 @@ class RoomMenuPanel extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // The rows' second lines and the local interaction's row follow these.
+    // The rows' second lines follow these settings.
     watchSetting(ref, Settings.videoFitIndex);
-    watchSetting(ref, Settings.localInteractionEnabled);
     final settings = ref.read(storeProvider).settings;
     final canRecord = ref.watch(recordingProvider)?.available ?? false;
     return RoomSidePanel(

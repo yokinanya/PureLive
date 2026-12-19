@@ -145,7 +145,6 @@ const _all = [
   'share',
   'external',
   'newWindow',
-  'localInteraction',
 ];
 
 /// The room menu's rows shown in the panel, top to bottom.
@@ -196,13 +195,11 @@ void main() {
           iptv: false,
           newWindow: false,
           cast: true,
-          local: true,
           onBars: menuEntriesOnBars(landscape: true, cast: true),
         ),
         [
           [RoomMenuEntry.timer, RoomMenuEntry.volume, RoomMenuEntry.captureFrame],
           [RoomMenuEntry.streamLink, RoomMenuEntry.playbackInfo, RoomMenuEntry.share, RoomMenuEntry.external],
-          [RoomMenuEntry.localInteraction],
         ],
       );
       expect(_key('live-play-switch-room'), findsOneWidget);
@@ -227,7 +224,6 @@ void main() {
         'playbackInfo': AppIcons.playbackInfo,
         'share': AppIcons.share,
         'external': AppIcons.openExternal,
-        'localInteraction': AppIcons.localInteraction,
       };
       for (final MapEntry(key: entry, value: icon) in icons.entries) {
         await reveal(entry);
@@ -242,19 +238,19 @@ void main() {
       await reveal('external');
       expect(_in('room-menu-external', find.text('在哔哩哔哩打开')), findsOneWidget);
       await tester.scrollUntilVisible(
-        _key('room-menu-localInteraction'),
+        _key('room-menu-external'),
         80,
         scrollable: find.descendant(of: _key('room-menu-list'), matching: find.byType(Scrollable)),
       );
-      await tester.ensureVisible(_key('room-menu-localInteraction'));
+      await tester.ensureVisible(_key('room-menu-external'));
       await tester.pump();
       expect(
-        _key('room-menu-localInteraction'),
+        _key('room-menu-external'),
         findsOneWidget,
         reason: 'the added native frame row keeps every original action scroll-reachable',
       );
       expect(
-        tester.getRect(_key('room-menu-localInteraction')).bottom,
+        tester.getRect(_key('room-menu-external')).bottom,
         lessThanOrEqualTo(400),
         reason: 'the last row can be scrolled into view',
       );
@@ -282,7 +278,6 @@ void main() {
     expect(_groups(tester), [
       ['timer', 'volume', 'captureFrame'],
       ['streamLink', 'playbackInfo', 'share', 'external'],
-      ['localInteraction'],
     ]);
     await _close(tester, room);
   });
@@ -319,7 +314,6 @@ void main() {
       expect(_groups(tester), [
         ['timer', 'volume', 'videoFit', 'captureFrame'],
         ['streamLink', 'playbackInfo', 'share', 'external'],
-        ['localInteraction'],
       ]);
       expect(_in('room-menu-videoFit', find.byIcon(AppIcons.aspectRatio)), findsOneWidget);
       expect(tester.widget<Text>(_key('room-menu-videoFit-description')).data, '默认比例');
@@ -359,12 +353,8 @@ void main() {
     expect(_key('room-menu-panel'), findsNothing);
     expect(_videoMenu(), findsOneWidget, reason: 'still fullscreen');
 
-    // Volume, the stream address and the local interaction: their panels.
-    for (final (entry, opens) in [
-      ('volume', 'room-volume-panel'),
-      ('streamLink', 'panel-stream-link'),
-      ('localInteraction', 'panel-local'),
-    ]) {
+    // Volume and the stream address open their own panels.
+    for (final (entry, opens) in [('volume', 'room-volume-panel'), ('streamLink', 'panel-stream-link')]) {
       await _tap(tester, _videoMenu());
       await tester.ensureVisible(_key('room-menu-$entry'));
       await tester.pump();
@@ -423,16 +413,15 @@ void main() {
       final room = await _pump(tester, width: size.width, height: size.height, portrait: portrait);
       await _openFullscreenMenu(tester);
       expect(_key('room-menu-panel'), findsOneWidget);
-      // The last row: scrolled to, tapped, its panel opens.
+      // The last row stays reachable at the larger text scale.
       await tester.scrollUntilVisible(
-        _key('room-menu-localInteraction'),
+        _key('room-menu-external'),
         80,
         scrollable: find.descendant(of: _key('room-menu-list'), matching: find.byType(Scrollable)),
       );
-      await tester.ensureVisible(_key('room-menu-localInteraction'));
+      await tester.ensureVisible(_key('room-menu-external'));
       await tester.pump();
-      await _tap(tester, _key('room-menu-localInteraction'));
-      expect(_key('panel-local'), findsOneWidget);
+      expect(_key('room-menu-external').hitTestable(), findsOneWidget);
       expect(tester.takeException(), isNull);
       await _close(tester, room);
     });

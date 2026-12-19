@@ -242,7 +242,9 @@ class _FontManagerPageState extends ConsumerState<FontManagerPage> {
     final importIcon = importing
         ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
         : const Icon(AppIcons.add);
-    final systemName = !kIsWeb && Platform.isWindows ? 'Microsoft YaHei' : i18n('font_system_default');
+    final systemName = !kIsWeb && defaultTargetPlatform == TargetPlatform.windows
+        ? 'Microsoft YaHei'
+        : i18n('font_system_default');
     final colors = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: settingsAppBar(

@@ -1,12 +1,12 @@
 import 'package:live_core/live_core.dart';
 import 'package:live_ui/live_ui.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pure_live/features/live_play/danmaku/bilibili_danmaku_composer.dart';
 import 'package:pure_live/features/live_play/danmaku/chat_list.dart';
 import 'package:pure_live/features/live_play/danmaku/danmaku_settings_panel.dart';
 import 'package:pure_live/features/live_play/danmaku/super_chat_unread.dart';
 import 'package:pure_live/features/live_play/danmaku/super_chats.dart';
 import 'package:pure_live/features/live_play/layout/room_view_memory.dart';
-import 'package:pure_live/features/live_play/local_interaction/local_composer.dart';
 import 'package:pure_live/features/live_play/logic/room_controller.dart';
 import 'package:pure_live/features/live_play/replay/room_replay_controls.dart';
 import 'package:pure_live/i18n/i18n.dart';
@@ -22,21 +22,10 @@ export 'package:pure_live/features/live_play/danmaku/super_chats.dart' show Supe
 /// arrive are counted on "弹幕列表" until the list is looked at again.
 class ChatPanel extends StatefulWidget {
   /// Creates the panel.
-  const new({
-    required this.controller,
-    this.detailsOpen = false,
-    this.memory,
-    this.composerCollapsed = false,
-    this.visible = true,
-    super.key,
-  });
+  const new({required this.controller, this.detailsOpen = false, this.memory, this.visible = true, super.key});
 
   /// The room.
   final LiveRoomController controller;
-
-  /// The local composer is a star on the list instead of a bar under it
-  /// (the portrait room's panel, A07.17 c3).
-  final bool composerCollapsed;
 
   /// Whether the room details cover the panel.
   final bool detailsOpen;
@@ -144,28 +133,8 @@ class _ChatPanelState extends State<ChatPanel> with TickerProviderStateMixin {
           controller: _tabs,
           physics: const PureLivePageScrollPhysics(),
           children: [
-            if (_archiveMode) RoomReplayLibrary(controller: widget.controller, withComposer: true),
-            // U.2k-a: the local danmaku composer under the list (while the
-            // local interaction is on).
-            LocalComposerBelow(
-              collapsed: widget.composerCollapsed,
-              child: _archiveMode && widget.controller.archive?.supportsDanmaku != true
-                  ? Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(24),
-                        child: Text(i18n('archive_history_unavailable')),
-                      ),
-                    )
-                  : ChatList(
-                      controller: widget.controller,
-                      onTouched: _seen,
-                      memory: widget.memory,
-                      // Off screen on another tab, or under the room details:
-                      // it keeps its place, not its rebuilds.
-                      active: widget.visible && _tabs.index == (_archiveMode ? 1 : 0) && !widget.detailsOpen,
-                      buttonInset: widget.composerCollapsed ? LocalComposerBelow.starInset : 0,
-                    ),
-            ),
+            if (_archiveMode) RoomReplayLibrary(controller: widget.controller),
+            _chatBody(),
             // Rebuilt only when the super chats change; one clock inside
             // moves the times on (U.2e c6).
             SuperChatReadScope(
@@ -193,6 +162,32 @@ class _ChatPanelState extends State<ChatPanel> with TickerProviderStateMixin {
       ),
     ],
   );
+
+  Widget _chatBody() {
+    final room = widget.controller;
+    if (_archiveMode && room.archive?.supportsDanmaku != true) {
+      return Center(
+        child: Padding(padding: const EdgeInsets.all(24), child: Text(i18n('archive_history_unavailable'))),
+      );
+    }
+    return Column(
+      children: [
+        Expanded(
+          child: ChatList(
+            controller: room,
+            onTouched: _seen,
+            memory: widget.memory,
+            active: widget.visible && _tabs.index == (_archiveMode ? 1 : 0) && !widget.detailsOpen,
+          ),
+        ),
+        if (room.site case final BilibiliSite site when !_archiveMode)
+          ListenableBuilder(
+            listenable: room,
+            builder: (context, _) => BilibiliDanmakuComposer(site: site, room: room.room),
+          ),
+      ],
+    );
+  }
 }
 
 /// A tab with [count] as its badge (U.2a change 9), keyed by [key] while

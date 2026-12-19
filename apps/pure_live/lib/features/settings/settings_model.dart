@@ -90,15 +90,6 @@ enum SettingsSection {
     route: RoutePath.kPlaybackRemote,
   ),
 
-  /// Local interaction (U.2k, U.6d).
-  localInteraction(
-    SettingsArea.general,
-    'local_interaction_title',
-    'local_interaction_settings_desc',
-    AppIcons.settingsLocalInteraction,
-    route: RoutePath.kLocalInteraction,
-  ),
-
   /// Cache and data (U.6e).
   cache(SettingsArea.data, 'cache_and_data', 'settings_cache_desc', AppIcons.settingsCache),
 

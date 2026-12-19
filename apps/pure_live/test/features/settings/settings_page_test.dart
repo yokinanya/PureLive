@@ -11,7 +11,6 @@ import 'package:pure_live/features/settings/settings_editors.dart';
 import 'package:pure_live/features/settings/settings_model.dart';
 import 'package:pure_live/features/settings/settings_page.dart';
 import 'package:pure_live/i18n/i18n.dart';
-import 'package:pure_live/routes/route_path.dart';
 import 'package:pure_live/shared/rooms/paging.dart';
 
 import '../../support.dart';
@@ -99,7 +98,6 @@ void main() {
         'general',
         'network',
         'playbackRemote',
-        'localInteraction',
         'cache',
         'backup',
         'configPreview',
@@ -635,10 +633,6 @@ void main() {
       expect(AutoExitTimer.instance.remaining.value, isNotNull);
       await tapSettings(tester, find.descendant(of: settingsRow('auto_exit'), matching: find.byType(Switch)));
       expect(AutoExitTimer.instance.remaining.value, isNull);
-    });
-
-    test('local interaction opens its own page (U.2k)', () {
-      expect(SettingsSection.localInteraction.route, RoutePath.kLocalInteraction);
     });
   });
 

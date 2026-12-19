@@ -326,23 +326,11 @@ void main() {
   });
 
   group('c3 c5 a portrait stream', () {
-    testWidgets('the middle stop shows 5 lines; the composer is a star; the picture at the top; a deep shade', (
-      tester,
-    ) async {
+    testWidgets('the middle stop shows 5 lines, with the picture at the top and a deep shade', (tester) async {
       final room = await _pump(tester, portrait: true);
       final sheet = tester.getRect(_key('live-play-portrait-sheet'));
       expect(sheet.height, closeTo(796 * 0.44, 0.5), reason: '"均衡" starts at the middle');
       expect(_key('local-composer-bar'), findsNothing);
-      // 40 to see (12 from the corner), 48 to tap (A05.1).
-      final target = tester.getRect(_key('local-composer-chat-star'));
-      expect(target.size, const Size.square(48));
-      final star = target.deflate(4);
-      final chat = tester.getRect(_key('live-play-chat-body'));
-      expect(star.right, closeTo(chat.right - 12, 1));
-      expect(star.bottom, closeTo(chat.bottom - 12, 1));
-      // A08.13: it opens the composer, so it is not the style's star.
-      expect(_in('local-composer-chat-star', find.byIcon(AppIcons.localCompose)), findsOneWidget);
-      expect(find.byIcon(AppIcons.localStyle), findsNothing);
       await _chat(tester, room);
       expect(_visibleLines(tester), greaterThanOrEqualTo(5));
       // No black above the picture: it sits at the top of its area.
@@ -352,13 +340,6 @@ void main() {
       expect(shade.bottom, closeTo(sheet.top, 1));
       expect(shade.height, greaterThanOrEqualTo(100));
 
-      // The star opens the composer's row; a message sent closes it.
-      await _tap(tester, _key('local-composer-chat-star'));
-      expect(_in('local-composer-row', _key('local-composer-input')), findsOneWidget);
-      await tester.enterText(_in('local-composer-row', _key('local-composer-input')), '你好');
-      await _tap(tester, _in('local-composer-row', _key('local-composer-send')));
-      await _settle(tester);
-      expect(_key('local-composer-row'), findsNothing);
       await _close(tester, room);
 
       final immersive = await _pump(tester, portrait: true, settings: {Settings.portraitLayoutMode: 'immersive'});
@@ -370,19 +351,18 @@ void main() {
       await _close(tester, immersive);
     });
 
-    testWidgets('the phone stack keeps the composer bar under the list, with the long hint', (tester) async {
+    testWidgets('the phone stack has no local interaction controls', (tester) async {
       final room = await _pump(tester);
-      expect(_key('local-composer-bar'), findsOneWidget);
+      expect(_key('local-composer-bar'), findsNothing);
       expect(_key('local-composer-chat-star'), findsNothing);
-      expect(_in('local-composer-bar', find.text('发送本地弹幕，只有你看得到')), findsOneWidget);
       await _close(tester, room);
     });
   });
 
-  testWidgets('c4: the portrait fullscreen field says the short hint', (tester) async {
+  testWidgets('c4: portrait fullscreen has no local danmaku field', (tester) async {
     final room = await _pump(tester, portrait: true);
     await _tap(tester, _key('live-play-fullscreen'));
-    expect(_in('live-play-bottom-first-row', find.text('发送一条本地字幕')), findsOneWidget);
+    expect(_in('live-play-bottom-first-row', find.text('发送一条本地字幕')), findsNothing);
     expect(_in('live-play-bottom-first-row', find.text('发送本地弹幕，只有你看得到')), findsNothing);
     await _close(tester, room);
   });

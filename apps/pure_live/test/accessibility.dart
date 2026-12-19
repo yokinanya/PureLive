@@ -31,11 +31,6 @@ const List<KnownAccessibilityFailure> knownAccessibilityFailures = [
   ),
   (
     guideline: MinimumTapTargetGuideline,
-    place: 'live_play/local_interaction/local_composer.dart',
-    why: 'X6: the field on the picture is 40 high (its star, words and send)',
-  ),
-  (
-    guideline: MinimumTapTargetGuideline,
     place: 'search/search_widgets.dart',
     why: 'X7: the compact rooms / streamers switch (40) and the two-line scope line (44)',
   ),

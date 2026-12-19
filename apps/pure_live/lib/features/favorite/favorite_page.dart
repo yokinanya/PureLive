@@ -12,6 +12,8 @@ import 'package:pure_live/features/favorite/favorite_controller.dart';
 import 'package:pure_live/features/favorite/favorite_refresh_scope.dart';
 import 'package:pure_live/features/favorite/favorite_refresh_tools.dart';
 import 'package:pure_live/features/favorite/favorite_rules.dart';
+import 'package:pure_live/features/favorite/follow_association_card.dart';
+import 'package:pure_live/features/favorite/follow_associations.dart';
 import 'package:pure_live/i18n/i18n.dart';
 import 'package:pure_live/routes/app_navigator.dart';
 import 'package:pure_live/routes/route_args.dart';
@@ -69,7 +71,9 @@ class FavoritePage extends ConsumerStatefulWidget {
 
 class _FavoritePageState extends ConsumerState<FavoritePage> with TickerProviderStateMixin {
   final Map<String, ({String stamp, List<LiveRoom> rooms})> _pageSnapshots = {};
-  List<LiveRoom> _currentListRooms() => _controller.roomsFor(_controller.group, _controller.platform);
+  List<LiveRoom> _currentListRooms() => _controller.group == FollowGroup.live
+      ? _controller.liveCardAnchors(_controller.platform, _controller.associations)
+      : _controller.roomsFor(_controller.group, _controller.platform);
   List<LiveRoom> _currentPageRooms() {
     final item = _pageSnapshots[_controller.platform];
     if (item == null || item.stamp != _controller.categoryStamp(_controller.platform)) return const [];
@@ -187,7 +191,7 @@ class _FavoritePageState extends ConsumerState<FavoritePage> with TickerProvider
   Future<void> _refresh() async {
     final int failed;
     if (_controller.viewId != null) {
-      final result = await _controller.refreshExact(_currentListRooms());
+      final result = await _controller.refreshExact(_currentListRooms(), includeAssociations: true);
       failed = result.failedKeys.length;
     } else {
       await _controller.refreshVisible();
@@ -198,6 +202,10 @@ class _FavoritePageState extends ConsumerState<FavoritePage> with TickerProvider
 
   Widget _statusTabs({required bool oneRow}) {
     final counts = groupCounts(_controller.rooms, _controller.platform);
+    final associations = _controller.associations;
+    final liveCount = associations.isEmpty
+        ? counts[FollowGroup.live]
+        : _controller.liveCardAnchors(_controller.platform, associations).length;
     return TabBar(
       key: const ValueKey('favorite-status-tabs'),
       controller: _status,
@@ -210,7 +218,7 @@ class _FavoritePageState extends ConsumerState<FavoritePage> with TickerProvider
         for (final group in FollowGroup.values)
           TabLabel(
             label: i18n(_groupTitleKeys[group]!),
-            count: _controller.loaded ? counts[group]! : null,
+            count: !_controller.loaded ? null : (group == FollowGroup.live ? liveCount : counts[group]),
             countKey: ValueKey('favorite-status-count-${i18n(_groupTitleKeys[group]!)}'),
           ),
       ],
@@ -741,7 +749,7 @@ class _FollowGridState extends ConsumerState<_FollowGrid> {
   }
 
   Future<Object?> _refreshPage() async {
-    final result = await _controller.refreshExact(_renderedRooms);
+    final result = await _controller.refreshExact(_renderedRooms, includeAssociations: true);
     if (!mounted) return null;
     if (result.busy || result.cancelled || !result.persisted) return const AppRefreshFailure();
     if (result.failedKeys.isNotEmpty) {
@@ -779,6 +787,7 @@ class _FollowGridState extends ConsumerState<_FollowGrid> {
           _controller
               .refreshExact(
                 _renderedRooms,
+                includeAssociations: true,
                 bypassCooldown: false,
                 cancelled: () => !mounted || _pageStop != owner,
                 whenCancelled: owner.future,
@@ -811,7 +820,7 @@ class _FollowGridState extends ConsumerState<_FollowGrid> {
   /// one and re-slice.
   void _applyAutoCapacity(int capacity) {
     if (!mounted || !_autoPage || capacity <= 0) return;
-    final total = _controller.roomsFor(_controller.group, widget.platform).length;
+    final total = _visibleRooms(_controller.associations).length;
     final old = _currentPageSize;
     final anchor = _pendingAnchor ?? (_page - 1) * old;
     _pendingAnchor = null;
@@ -836,6 +845,11 @@ class _FollowGridState extends ConsumerState<_FollowGrid> {
           child: child,
         );
 
+  List<LiveRoom> _visibleRooms(Map<String, FollowAssociation> associations) =>
+      !widget.selecting && _controller.group == FollowGroup.live
+      ? _controller.liveCardAnchors(widget.platform, associations)
+      : _controller.roomsFor(_controller.group, widget.platform);
+
   @override
   Widget build(BuildContext context) {
     final dense = watchSetting(ref, Settings.enableDenseFavorites);
@@ -859,7 +873,8 @@ class _FollowGridState extends ConsumerState<_FollowGrid> {
 
     final store = ref.read(storeProvider);
     final group = _controller.group;
-    final all = _controller.roomsFor(group, widget.platform);
+    final associations = _controller.associations;
+    final all = _visibleRooms(associations);
     final now = DateTime.now();
     final windowWidth = MediaQuery.sizeOf(context).width;
     final desktop = usesDesktopPages(windowWidth);
@@ -985,6 +1000,14 @@ class _FollowGridState extends ConsumerState<_FollowGrid> {
                   itemBuilder: (context, index) {
                     final room = rooms[index];
                     final pending = _pendingLabel(room);
+                    if (associations[room.identityKey] case final association?
+                        when !widget.selecting && group == FollowGroup.live) {
+                      return FollowAssociationCard(
+                        key: ValueKey(association.id),
+                        association: association,
+                        dense: dense,
+                      );
+                    }
                     return _selectable(
                       room,
                       RoomGridCard(

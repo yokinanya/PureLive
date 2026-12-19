@@ -238,7 +238,10 @@ void main() {
     expect(find.textContaining('“媒体播放”这一类通知被关掉了'), findsOneWidget);
     await tapSettings(tester, _step('notifications'));
     expect(guide.opened.single.first.action, 'android.settings.CHANNEL_NOTIFICATION_SETTINGS');
-    expect(guide.opened.single.first.extras['android.provider.extra.CHANNEL_ID'], 'com.mystyle.purelive.audio');
+    expect(
+      guide.opened.single.first.extras['android.provider.extra.CHANNEL_ID'],
+      'com.mystyle.purelive.personal.audio',
+    );
   });
 
   testWidgets("a phone without vendor steps (a Pixel) shows Android's checks only", (tester) async {

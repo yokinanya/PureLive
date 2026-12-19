@@ -251,7 +251,6 @@ void main() {
         RoutePath.kLogs,
         RoutePath.kWebDavPage,
         RoutePath.kIptv,
-        RoutePath.kLocalInteraction,
         RoutePath.kAbout,
         RoutePath.kVersionPage,
         RoutePath.kVersionHistory,

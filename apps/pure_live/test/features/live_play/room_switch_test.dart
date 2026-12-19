@@ -1011,7 +1011,6 @@ void main() {
         'playbackInfo',
         'share',
         'external',
-        'localInteraction',
       ]);
       await _close(tester, room);
 
@@ -1034,7 +1033,6 @@ void main() {
         'playbackInfo',
         'share',
         'external',
-        'localInteraction',
       ]);
       await _close(tester, upright);
     });

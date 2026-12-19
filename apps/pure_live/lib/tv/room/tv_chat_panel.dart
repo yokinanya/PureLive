@@ -90,7 +90,7 @@ class _TvChatPanelState extends State<TvChatPanel> {
       key: const ValueKey('tv-complete-chat-panel'),
       title: i18n('danmaku_list'),
       onClose: widget.onClose,
-      child: ChatPanel(key: _panel, controller: widget.controller, memory: _memory, composerCollapsed: true),
+      child: ChatPanel(key: _panel, controller: widget.controller, memory: _memory),
     ),
   );
 }

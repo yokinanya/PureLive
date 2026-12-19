@@ -61,12 +61,14 @@ final class BilibiliSite extends LiveSite
     int Function()? storedUid,
     bool Function()? preferRaw,
     bool Function()? additionalCodecs,
+    bool Function()? incognito,
     DateTime Function()? now,
     Future<void> Function(Duration)? sleep,
     this.enrichmentTimeout = const Duration(seconds: 3),
   }) : _storedUid = storedUid ?? (() => 0),
        _preferRaw = preferRaw ?? (() => false),
        _additionalCodecs = additionalCodecs ?? (() => false),
+       _incognito = incognito ?? (() => false),
        _now = now ?? DateTime.now,
        _sleep = sleep ?? Future<void>.delayed;
 
@@ -77,12 +79,14 @@ final class BilibiliSite extends LiveSite
   final int Function() _storedUid;
   final bool Function() _preferRaw;
   final bool Function() _additionalCodecs;
+  final bool Function() _incognito;
   final DateTime Function() _now;
   final Future<void> Function(Duration) _sleep;
 
   /// Shared limit for optional codec and guest gateway discovery.
   final Duration enrichmentTimeout;
   _Session? _session;
+  final _guestSession = _Session('');
   final Map<String, String> _longIds = {};
   ({BilibiliGiftCatalog catalog, DateTime at})? _gifts;
   Future<BilibiliGiftCatalog>? _giftsFetch;
@@ -102,7 +106,9 @@ final class BilibiliSite extends LiveSite
 
   /// The session of the current login cookie; a changed cookie starts a new
   /// one (fetches that finish afterwards land in the discarded session).
-  _Session _current() {
+  _Session _current() => _incognito() ? _guestSession : _accountSession();
+
+  _Session _accountSession() {
     final login = _login();
     final session = _session;
     if (session != null && session.login == login) return session;
@@ -702,6 +708,44 @@ final class BilibiliSite extends LiveSite
 
   // Danmaku -------------------------------------------------------------------
 
+  /// Whether new viewing requests currently use the guest identity.
+  bool get incognitoViewing => _incognito();
+
+  /// Sends a text danmaku with the current account, including to offline rooms.
+  Future<void> sendDanmaku({required LiveRoom room, required String message}) async {
+    if (_incognito()) throw const NeedsLogin(_site, 'incognito viewing');
+    final text = message.trim();
+    if (text.isEmpty) throw ArgumentError.value(message, 'message', 'Text is empty');
+    final roomId = _longId(room);
+    final numeric = int.tryParse(roomId);
+    if (numeric == null || numeric <= 0) throw const NotFound(_site, 'Invalid room ID');
+    final login = _login();
+    final csrf = _cookieField(login, 'bili_jct');
+    if (_cookieField(login, 'SESSDATA') == null || csrf == null) {
+      throw const NeedsLogin(_site, 'Danmaku sending requires a signed-in Cookie with CSRF token');
+    }
+    const fontSize = '25';
+    const white = '16777215';
+    final response = await _send(
+      LiveRequest.form(
+        site: _site,
+        url: Uri.https(_liveApi, '/msg/send'),
+        headers: BilibiliApi.mediaHeaders(roomId, cookie: login),
+        fields: {
+          'roomid': roomId,
+          'msg': text,
+          'rnd': (_now().millisecondsSinceEpoch ~/ Duration.millisecondsPerSecond).toString(),
+          'fontsize': fontSize,
+          'color': white,
+          'mode': '1',
+          'csrf': csrf,
+          'csrf_token': csrf,
+        },
+      ),
+    );
+    BilibiliApi.checkDanmakuSent(response.text, status: response.status);
+  }
+
   /// Danmaku credentials for the long room id: signed `getDanmuInfo`, tried
   /// up to [maxAttempts] times, 180 ms × attempt apart, renewing the WBI
   /// keys on the second and fourth attempts.
@@ -749,7 +793,10 @@ final class BilibiliSite extends LiveSite
     );
   }
 
-  int _uid(_Session session) => session.verifiedUid > 0 ? session.verifiedUid : _storedUid();
+  int _uid(_Session session) {
+    if (identical(session, _guestSession)) return 0;
+    return session.verifiedUid > 0 ? session.verifiedUid : _storedUid();
+  }
 
   // Gifts ---------------------------------------------------------------------
 
@@ -824,7 +871,7 @@ final class BilibiliSite extends LiveSite
   /// stored cookie's uid becomes the danmaku uid when the cookie has no
   /// `DedeUserID`.
   Future<({int uid, String name})> account({String? cookie}) async {
-    final session = _current();
+    final session = _accountSession();
     final value = (cookie ?? session.login).replaceAll(_controlCharacters, '').trim();
     if (value.isEmpty) throw const NeedsLogin(_site, 'no cookie');
     final response = await _send(

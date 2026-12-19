@@ -81,7 +81,6 @@ Future<SettingsHarness> pumpSettings(
         RoutePath.kBackup,
         RoutePath.kIptv,
         RoutePath.kRecordSettings,
-        RoutePath.kLocalInteraction,
         RoutePath.kLogs,
         RoutePath.kWebDavPage,
         RoutePath.kSettingsHotAreas,

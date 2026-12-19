@@ -6,6 +6,7 @@ import 'package:live_core/live_core.dart';
 import 'package:live_store/live_store.dart';
 import 'package:live_ui/live_ui.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pure_live/app/services.dart' show watchSetting;
 import 'package:pure_live/features/account/account_platforms.dart';
 import 'package:pure_live/features/account/account_services.dart';
 import 'package:pure_live/features/account/account_state.dart';
@@ -274,11 +275,7 @@ class _PlatformCookieViewState extends ConsumerState<PlatformCookieView> {
     return CookieEditorScaffold(
       platform: platform,
       banner: widget.webLoginFallback ? AccountNotice(text: i18n('account_bilibili_web_unavailable')) : null,
-      tip: AccountTipBanner(
-        text: platform.tip,
-        website: platform.website,
-        websiteLabel: i18n('account_open_website', args: {'name': platform.name}),
-      ),
+      tip: _tip(platform),
       status: accountPageStatus(status, stored),
       accounts: _accounts(stored),
       storedRevision: _storedRevision,
@@ -304,6 +301,32 @@ class _PlatformCookieViewState extends ConsumerState<PlatformCookieView> {
       hasStored: accountStored(stored),
       onSave: _save,
       onSignOut: _signOut,
+    );
+  }
+
+  Widget _tip(AccountPlatform platform) {
+    final tip = AccountTipBanner(
+      text: platform.tip,
+      website: platform.website,
+      websiteLabel: i18n('account_open_website', args: {'name': platform.name}),
+    );
+    final setting = switch (_id) {
+      SiteIds.bilibili => Settings.bilibiliIncognito,
+      SiteIds.douyin => Settings.douyinIncognito,
+      _ => null,
+    };
+    if (setting == null) return tip;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        tip,
+        SettingsSwitchRow(
+          title: i18n('account_incognito'),
+          subtitle: i18n(_id == SiteIds.douyin ? 'account_incognito_douyin' : 'account_incognito_bilibili'),
+          value: watchSetting(ref, setting),
+          onChanged: (enabled) => unawaited(_actions.store.settings.set(setting, enabled)),
+        ),
+      ],
     );
   }
 }

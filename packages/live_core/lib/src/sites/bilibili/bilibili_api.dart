@@ -1156,6 +1156,13 @@ abstract final class BilibiliApi {
     return (uid: uid, name: name);
   }
 
+  /// Validates the platform's response to a text danmaku submission.
+  static void checkDanmakuSent(String body, {required int status}) {
+    final result = _checked(body, status: status, what: 'msg/send');
+    final message = jsonString(result['message']) ?? jsonString(result['msg']) ?? '';
+    if (message.isNotEmpty && message != '0') throw ApiChanged(_site, message);
+  }
+
   // Helpers -------------------------------------------------------------------
 
   /// The first video codec of a `CODECS` list (`avc1.640032,mp4a.40.2`),

@@ -136,8 +136,7 @@ Future<({AppServices services, AppStrings strings, FontLibrary fonts})> _finish(
   final strings = await AppStrings.load(language, rootBundle);
   currentStrings = strings;
   timing?.step('strings');
-  // The chosen app and danmaku fonts before the first frame (3.x), taken
-  // from 3.x's font folder when they are only there.
+  // Load the fork's chosen fonts and reuse the existing v3 migration.
   final fonts = FontLibrary(
     root: Directory(p.join(services.dataRoot.path, 'fonts')),
     http: services.http,

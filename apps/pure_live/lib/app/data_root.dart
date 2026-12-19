@@ -7,7 +7,7 @@ import 'package:win32_registry/win32_registry.dart';
 
 /// Where the app keeps its data (database, IPTV files).
 ///
-/// - Windows: `UserData` beside the exe, so a portable copy carries its
+/// - Windows: `PersonalUserData` beside the exe, so a portable copy carries its
 ///   data; the per-user application support folder when that cannot be
 ///   written (Program Files, read-only media). Never 3.x's
 ///   `<exe folder>\AppData`, which is only read by the 3.x import.
@@ -22,6 +22,8 @@ Future<Directory> resolveDataRoot({String? executable}) async {
   if (Platform.isWindows) {
     final root = Directory(portableDataDir(executable ?? Platform.resolvedExecutable));
     if (await isWritableDirectory(root)) return root;
+    final support = await getApplicationSupportDirectory();
+    return Directory(p.join(support.path, 'PersonalUserData'));
   }
   return await getApplicationSupportDirectory();
 }
@@ -30,24 +32,10 @@ Future<Directory> resolveDataRoot({String? executable}) async {
 /// as 3.x named it.
 Directory instanceFolder(Directory root, String instanceId) => Directory(p.join(root.path, 'instances', instanceId));
 
-/// `UserData` beside [executable].
-String portableDataDir(String executable) => p.join(p.dirname(executable), 'UserData');
+/// The fork's portable data folder beside [executable].
+String portableDataDir(String executable) => p.join(p.dirname(executable), 'PersonalUserData');
 
-/// Whether [directory] exists or can be made, and takes a file.
-Future<bool> isWritableDirectory(Directory directory) async {
-  try {
-    await directory.create(recursive: true);
-    final probe = File(p.join(directory.path, '.write-test'));
-    await probe.writeAsString('ok', flush: true);
-    await probe.delete();
-    return true;
-  } on FileSystemException {
-    return false;
-  }
-}
-
-/// 3.x's settings boxes on this device, main source first (M9
-/// `LegacyLocations`); empty where 3.x never ran.
+/// 3.x settings boxes on this device, main source first.
 Future<List<String>> legacyHiveFiles() async {
   if (Platform.isAndroid || Platform.isIOS || Platform.isMacOS || Platform.isLinux) {
     final documents = await getApplicationDocumentsDirectory();
@@ -67,9 +55,7 @@ Future<List<String>> legacyHiveFiles() async {
   return const [];
 }
 
-/// Install folders of Pure Live from the uninstall entries (current user and
-/// machine, both registry views), so a 3.x installed elsewhere is found
-/// (3.x `AppPathManager._readWindowsInstallLocations`).
+/// Existing Pure Live install folders used to locate legacy migration data.
 List<String> windowsInstallLocations() {
   final locations = <String>{};
   const uninstallPaths = [
@@ -94,17 +80,30 @@ List<String> windowsInstallLocations() {
             }
             if (location.isNotEmpty) locations.add(location.replaceAll(RegExp(r'[\\/]+$'), ''));
           } on Object {
-            // A stale or access-restricted entry.
+            // A stale or access-restricted registry entry may no longer resolve.
           } finally {
             child?.close();
           }
         }
       } on Object {
-        // A registry view may not exist.
+        // One registry view may be unavailable to the current user.
       } finally {
         uninstall?.close();
       }
     }
   }
   return locations.toList();
+}
+
+/// Whether [directory] exists or can be made, and takes a file.
+Future<bool> isWritableDirectory(Directory directory) async {
+  try {
+    await directory.create(recursive: true);
+    final probe = File(p.join(directory.path, '.write-test'));
+    await probe.writeAsString('ok', flush: true);
+    await probe.delete();
+    return true;
+  } on FileSystemException {
+    return false;
+  }
 }

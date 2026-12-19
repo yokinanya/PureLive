@@ -756,6 +756,12 @@ title = "定期维护"
 scope = "定期要做的事：清理分支和工作区、发布后更新文档、文档和决定复查。"
 code = "—"
 
+[[sub]]
+id = "Z08"
+title = "自用分支"
+scope = "自用分支的安装隔离、兼容导入和独立验收。"
+code = "`apps/pure_live/`、`packages/live_core/`、`packages/live_store/`"
+
 [[task]]
 id = "A01.1"
 title = "界面基础：主题、通用组件、图标（模块重构）"
@@ -9511,3 +9517,16 @@ stages = ["固定贡献和独立审查", "生命周期与隔离回归", "同源�
 done = 2
 branch = "Gemini-neon4"
 next = "修正多画面和真实电视准入、旧Activity引用、遮挡镜像及真实解绑后释放，再运行完整门禁和正常Android包。"
+[[task]]
+id = "Z08.1"
+title = "纯粹直播自用分支"
+type = "功能"
+status = "开发中"
+date = "2026-12-19"
+size = "大"
+tier = 1
+from = "用户确认的自用分支计划"
+stages = ["独立安装与导入", "观看身份、搜索、多画面、关联组和互动", "双端本机构建与回归", "账号与设备验收"]
+done = 2
+branch = "codex/purelive-personal-fork"
+next = "双端构建后验证访客观看、跨设备互踢、同屏播放和真实发送。"

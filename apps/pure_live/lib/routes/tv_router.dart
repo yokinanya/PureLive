@@ -21,7 +21,6 @@ const Set<String> _tvSettingsRoots = {
   RoutePath.kRemoteSync,
   RoutePath.kIptv,
   RoutePath.kRecordSettings,
-  RoutePath.kLocalInteraction,
   RoutePath.kBackup,
   RoutePath.kLogs,
   RoutePath.kAbout,

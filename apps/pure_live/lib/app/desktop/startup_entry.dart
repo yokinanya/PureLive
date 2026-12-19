@@ -6,10 +6,8 @@ import 'package:win32_registry/win32_registry.dart';
 /// The current user's start-up programs (3.x `WindowsAutoStart`).
 const String startupRunKey = r'Software\Microsoft\Windows\CurrentVersion\Run';
 
-/// v4's own value name under [startupRunKey]. 3.x's entry (`PureLive`) and
-/// its install are never read or changed, so both versions can sit side by
-/// side until M15 decides how v4 replaces 3.x.
-const String startupValueName = 'PureLiveV4';
+/// The fork's own value name under [startupRunKey].
+const String startupValueName = 'PureLivePersonal';
 
 /// The command of the entry: the running exe, quoted (3.x).
 String startupCommand(String executable) => '"$executable"';
@@ -47,7 +45,7 @@ Directory linuxAutostartDirectory({Map<String, String>? environment}) {
   return Directory('$base/autostart');
 }
 
-/// Adds or removes this exe's start-up entry (`HKCU\...\Run\PureLiveV4`
+/// Adds or removes this exe's start-up entry (`HKCU\...\Run\PureLivePersonal`
 /// on Windows, `~/.config/autostart/purelive.desktop` on Linux); true when
 /// the entry now matches [enabled]. Nothing elsewhere.
 Future<bool> applyStartupEntry({required bool enabled, String? executable, Directory? autostartDirectory}) async {

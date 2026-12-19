@@ -37,9 +37,6 @@ import 'package:pure_live/features/live_play/layout/room_header.dart';
 import 'package:pure_live/features/live_play/layout/room_info_bar.dart';
 import 'package:pure_live/features/live_play/layout/room_panel.dart';
 import 'package:pure_live/features/live_play/layout/room_view_memory.dart';
-import 'package:pure_live/features/live_play/local_interaction/local_composer.dart';
-import 'package:pure_live/features/live_play/local_interaction/local_interaction_panel.dart';
-import 'package:pure_live/features/live_play/local_interaction/local_interaction_scope.dart';
 import 'package:pure_live/features/live_play/logic/audio_focus.dart';
 import 'package:pure_live/features/live_play/logic/background_playback.dart';
 import 'package:pure_live/features/live_play/logic/mini_window.dart';
@@ -207,9 +204,6 @@ class _LivePlayPageState extends ConsumerState<LivePlayPage> with SingleTickerPr
 
   /// The IPTV guide's column is folded away (wide windows, U.2g c16).
   bool _guideFolded = false;
-
-  /// The local interaction in this room (U.2k).
-  LocalRoomSession? _local;
 
   /// The display's refresh rate follows the video's frame rate (U.2i).
   RoomRefreshRate? _refreshRate;
@@ -500,8 +494,6 @@ class _LivePlayPageState extends ConsumerState<LivePlayPage> with SingleTickerPr
     _switchGroup.dispose();
     _detectedPortrait.dispose();
     _guideReveal.dispose();
-    _local?.dispose();
-    _local = null;
     _panels
       ..removeListener(_onPanel)
       ..dispose();
@@ -600,19 +592,16 @@ class _LivePlayPageState extends ConsumerState<LivePlayPage> with SingleTickerPr
     );
     return RoomMiniScope(
       notifier: _mini!,
-      child: LocalRoomScope(
-        session: _local!,
-        child: RoomPanelScope(
-          notifier: _panels,
-          child: IptvGuideScope(
-            reveal: _revealGuide,
-            // A room swiped to (U.2b2) builds its parts afresh.
-            child: KeyedSubtree(
-              key: ValueKey(_roomEpoch),
-              child: ListenableBuilder(
-                listenable: Listenable.merge([_orientation, _detectedPortrait]),
-                builder: (context, _) => _page(context, controller, settings),
-              ),
+      child: RoomPanelScope(
+        notifier: _panels,
+        child: IptvGuideScope(
+          reveal: _revealGuide,
+          // A room swiped to builds its parts afresh.
+          child: KeyedSubtree(
+            key: ValueKey(_roomEpoch),
+            child: ListenableBuilder(
+              listenable: Listenable.merge([_orientation, _detectedPortrait]),
+              builder: (context, _) => _page(context, controller, settings),
             ),
           ),
         ),

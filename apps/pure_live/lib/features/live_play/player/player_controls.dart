@@ -18,7 +18,6 @@ import 'package:pure_live/features/live_play/dialogs/player_dialogs.dart';
 import 'package:pure_live/features/live_play/dialogs/stream_dialogs.dart';
 import 'package:pure_live/features/live_play/layout/room_info_bar.dart';
 import 'package:pure_live/features/live_play/layout/room_panel.dart';
-import 'package:pure_live/features/live_play/local_interaction/local_composer.dart';
 import 'package:pure_live/features/live_play/logic/room_controller.dart';
 import 'package:pure_live/features/live_play/logic/room_layout.dart';
 import 'package:pure_live/features/live_play/logic/room_orientation.dart';
@@ -854,35 +853,13 @@ class PlayerBottomBar extends ConsumerWidget {
               else
                 fullscreen,
             ];
-            final composer = LocalDanmakuComposer.onVideo(onHold: actions.onMenu);
             if (constraints.maxWidth < composerFoldMinWidth) {
-              // Too narrow even for the field: the row scrolls, nothing
-              // drops; the composer is its star.
               return SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    ...left,
-                    SizedBox(width: 48, child: composer),
-                    ...right,
-                  ],
-                ),
+                child: Row(children: [...left, ...right]),
               );
             }
-            return Row(
-              children: [
-                ...left,
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    child: Center(
-                      child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 420), child: composer),
-                    ),
-                  ),
-                ),
-                ...right,
-              ],
-            );
+            return Row(children: [...left, const Spacer(), ...right]);
           },
         ),
       ),
@@ -902,21 +879,7 @@ class PlayerBottomBar extends ConsumerWidget {
                 children: [
                   SizedBox(
                     height: portraitRowHeight,
-                    child: Row(
-                      key: const ValueKey('live-play-bottom-first-row'),
-                      children: [
-                        Expanded(
-                          child: Align(
-                            alignment: Alignment.centerLeft,
-                            child: Padding(
-                              padding: const EdgeInsets.only(right: 6),
-                              child: LocalDanmakuComposer.onVideo(onHold: actions.onMenu),
-                            ),
-                          ),
-                        ),
-                        streams,
-                      ],
-                    ),
+                    child: Row(key: const ValueKey('live-play-bottom-first-row'), children: [const Spacer(), streams]),
                   ),
                   const SizedBox(height: 4),
                   SizedBox(

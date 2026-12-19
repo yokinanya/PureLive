@@ -919,7 +919,6 @@ void main() {
         'room-menu-share',
         'room-menu-external',
         'room-menu-newWindow',
-        'room-menu-localInteraction',
       ]),
       [
         'room-menu-switchRoom',
@@ -931,13 +930,11 @@ void main() {
         'room-menu-playbackInfo',
         'room-menu-share',
         'room-menu-external',
-        // U.2k: the third group, the local interaction (on by default).
-        'room-menu-localInteraction',
       ],
     );
     // U.2n c7: the app's small menu, its groups split by lines; the fit
     // says which one is in use.
-    expect(find.byType(PopupMenuDivider), findsNWidgets(2));
+    expect(find.byType(PopupMenuDivider), findsOneWidget);
     final divider = tester.getRect(find.byType(PopupMenuDivider).first);
     expect(divider.top, greaterThanOrEqualTo(tester.getRect(find.byKey(const ValueKey('room-menu-videoFit'))).bottom));
     expect(divider.bottom, lessThanOrEqualTo(tester.getRect(find.byKey(const ValueKey('room-menu-cast'))).top));
@@ -958,11 +955,8 @@ void main() {
     }
     expect(_in('room-menu-external', find.text('在哔哩哔哩打开')), findsOneWidget);
     expect(find.text('打开直播间'), findsNothing);
-    // Windows adds "在新窗口打开" at the end of the second group; the local
-    // interaction is the third group only while it is on (U.2k).
+    // Windows adds its new-window action at the end of the second group.
     expect(roomMenuGroups(iptv: false, newWindow: true, cast: false)[1].last, RoomMenuEntry.newWindow);
-    expect(roomMenuGroups(iptv: false, newWindow: false, cast: true)[2], isEmpty);
-    expect(roomMenuGroups(iptv: false, newWindow: false, cast: true, local: true)[2], [RoomMenuEntry.localInteraction]);
     expect(roomMenuGroups(iptv: true, newWindow: false, cast: true)[1], [
       RoomMenuEntry.cast,
       RoomMenuEntry.streamLink,

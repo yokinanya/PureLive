@@ -29,12 +29,6 @@ enum RoomPanelKind {
   /// windows, here on the right).
   guide,
 
-  /// The local interaction (the room menu's "本地互动体验", U.2k).
-  localInteraction,
-
-  /// The local danmaku style (a local composer's star, U.2k).
-  localStyle,
-
   /// "切换直播间" (docs/A-界面设计/A07-直播间界面/A07.13-切换直播间面板): the room menu's first entry, the
   /// fullscreen bars' ⇄ and the picture states' button.
   switchRoom,

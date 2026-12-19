@@ -168,19 +168,9 @@ void main() {
       ..emit(DanmakuReceived(platformGift('观众', '辣条', id: '2', messageId: 'g:1')));
     expect(giftLines(controller), ['观众 辣条 ×1'], reason: 'the replayed one is a duplicate');
 
-    // Blocking a word now takes its gift lines off too; a local gift stays.
-    controller.addLocal(
-      const LiveMessage(
-        type: LiveMessageType.gift,
-        userName: '我',
-        message: '辣条 ×1',
-        color: LiveMessageColor.white,
-        isLocal: true,
-      ),
-      fly: false,
-    );
+    // Blocking a word also takes matching gift lines off the chat list.
     await controller.blockKeyword('辣条');
-    expect(giftLines(controller), ['我 辣条 ×1']);
+    expect(giftLines(controller), isEmpty);
     controller.dispose();
   });
 

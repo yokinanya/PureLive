@@ -16,13 +16,12 @@ import 'package:live_ui/live_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pure_live/app/image_cache.dart';
 import 'package:pure_live/app/services.dart';
+import 'package:pure_live/features/live_play/danmaku/chat_chip.dart';
 import 'package:pure_live/features/live_play/danmaku/chat_feed.dart';
 import 'package:pure_live/features/live_play/danmaku/chat_list.dart';
 import 'package:pure_live/features/live_play/danmaku/chat_text.dart';
 import 'package:pure_live/features/live_play/danmaku/fan_badge.dart';
 import 'package:pure_live/features/live_play/live_play_page.dart';
-import 'package:pure_live/features/live_play/local_interaction/local_chat_line.dart';
-import 'package:pure_live/features/live_play/local_interaction/logic/local_interaction.dart';
 import 'package:pure_live/i18n/i18n.dart';
 import 'package:pure_live/routes/app_navigator.dart';
 import 'package:pure_live/routes/route_args.dart';
@@ -78,27 +77,6 @@ LiveMessage _marked({String user = '观众'}) => _chat(
   room: '1073619',
   badges: const [LiveBadge(url: 'https://example.invalid/badge.png')],
   avatar: 'https://example.invalid/face.jpg',
-);
-
-const _profile = LocalProfile(
-  title: '听众',
-  name: 'Pure Live',
-  accent: 0xFF2E6FE0,
-  badge: '📺',
-  badgeName: '舰队等级',
-  level: 1,
-);
-
-LiveMessage _local({bool gift = false}) => LiveMessage(
-  type: gift ? LiveMessageType.gift : LiveMessageType.chat,
-  userName: 'Pure Live',
-  message: gift ? '' : '本地的话',
-  color: LiveMessageColor.white,
-  isLocal: true,
-  data: {
-    ..._profile.toData(),
-    if (gift) ...{'emoji': '🌶', 'giftName': '辣条', 'big': false, 'effect': 'none'},
-  },
 );
 
 /// An image cache without pictures: badges and avatars fail at once (tests
@@ -544,7 +522,7 @@ void main() {
       expect(find.byKey(const ValueKey('live-play-chat-avatar')), findsOneWidget);
     });
 
-    testWidgets('gift, super chat and local lines leave the name out; 本地 stays', (tester) async {
+    testWidgets('gift and super chat leave the name out', (tester) async {
       const gift = LiveMessage(
         type: LiveMessageType.gift,
         userName: '送礼人',
@@ -575,25 +553,6 @@ void main() {
       await _pumpLine(tester, ChatLine.superChat(superChat), showName: false);
       expect(find.textContaining('老板', findRichText: true), findsNothing);
       expect(find.textContaining('30 元：加油', findRichText: true), findsOneWidget);
-
-      final theme = const LiveTheme().light;
-      await _pumpLine(tester, ChatLine.chat(_local()));
-      final name = _localSpan(tester, '听众 · Pure Live：')!.style!;
-      expect(name.fontWeight, FontWeight.w600, reason: 'the name role');
-      expect(name.color, theme.colorScheme.onSurfaceVariant);
-      expect(_localSpan(tester, '本地的话')!.style!.color, theme.colorScheme.onSurface);
-      expect(find.byKey(const ValueKey('live-play-local-badge')), findsOneWidget);
-
-      await _pumpLine(tester, ChatLine.chat(_local()), showName: false);
-      expect(find.byKey(const ValueKey('live-play-local-tag')), findsOneWidget, reason: '本地 stays');
-      expect(find.byKey(const ValueKey('live-play-local-badge')), findsNothing);
-      expect(_localSpan(tester, '听众 · Pure Live：'), isNull);
-      expect(_localSpan(tester, '本地的话'), isNotNull);
-
-      await _pumpLine(tester, ChatLine.gift(_local(gift: true)), showName: false);
-      expect(find.byKey(const ValueKey('live-play-local-tag')), findsOneWidget);
-      expect(_localSpan(tester, '听众 · Pure Live：'), isNull);
-      expect(_localSpan(tester, '辣条'), isNotNull);
     });
   });
 
@@ -623,8 +582,6 @@ void main() {
           }
         }
       }
-      await _pumpLine(tester, ChatLine.chat(_local()), width: 280, textScale: 2);
-      expect(tester.takeException(), isNull, reason: 'the local line');
     });
 
     testWidgets('A08.11: the words and the marks scale once with the system text, as the name does', (tester) async {
@@ -638,11 +595,6 @@ void main() {
         expect(words.height, closeTo(line, line * 0.15), reason: '$scale: the words, one line');
         final chip = tester.getRect(find.byKey(const ValueKey('live-play-chat-fans')));
         expect(chip.height, closeTo(18 * scale, 2), reason: '$scale: the fan medal (18 high at 1x)');
-      }
-      for (final scale in [1.0, 2.0]) {
-        await _pumpLine(tester, ChatLine.chat(_local()), textScale: scale);
-        final tag = tester.getRect(find.byKey(const ValueKey('live-play-local-tag')));
-        expect(tag.height, closeTo(18 * scale, 2), reason: '$scale: 本地');
       }
     });
   });
@@ -728,21 +680,6 @@ void main() {
       await tester.runAsync(services.close);
     });
   });
-}
-
-/// The span that says [text] in the local line, or null.
-TextSpan? _localSpan(WidgetTester tester, String text) {
-  TextSpan? found;
-  for (final widget in tester.widgetList<RichText>(
-    find.descendant(of: find.byType(LocalChatLine), matching: find.byType(RichText)),
-  )) {
-    widget.text.visitChildren((span) {
-      if (span is TextSpan && span.text == text) found = span;
-      return found == null;
-    });
-    if (found != null) return found;
-  }
-  return null;
 }
 
 final class _Room {

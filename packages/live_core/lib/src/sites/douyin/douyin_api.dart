@@ -285,7 +285,7 @@ abstract final class DouyinApi {
 
   static LiveRoom? _searchRoom(Map<String, dynamic> item) {
     Object? at(Object? node, String key) => _map(node)?[key];
-    final raw = [
+    for (final value in [
       at(at(item, 'lives'), 'rawdata'),
       at(at(item, 'lives'), 'raw_data'),
       at(at(item, 'live'), 'rawdata'),
@@ -300,8 +300,16 @@ abstract final class DouyinApi {
       item['aweme_info'],
       item['data'],
       item,
-    ].map(_map).firstWhere((candidate) => candidate != null, orElse: () => null);
-    if (raw == null) return null;
+    ]) {
+      if (_map(value) case final raw?) {
+        final room = _searchRoomCandidate(raw, item);
+        if (room != null) return room;
+      }
+    }
+    return null;
+  }
+
+  static LiveRoom? _searchRoomCandidate(Map<String, dynamic> raw, Map<String, dynamic> item) {
     final room = _map(raw['room']) ?? const {};
     final owner = _map(raw['owner']) ?? const {};
     final roomOwner = _map(room['owner']) ?? const {};
@@ -313,11 +321,11 @@ abstract final class DouyinApi {
       raw['room_id'],
       raw['roomId'],
     ]);
-    if (roomId == null) return null;
-    final id = _firstId([owner['web_rid'], raw['web_rid'], roomOwner['web_rid']]) ?? roomId;
+    final id = _firstId([owner['web_rid'], raw['web_rid'], roomOwner['web_rid'], room['web_rid']]) ?? roomId;
+    if (id == null) return null;
     final nickname = _firstText([owner['nickname'], raw['nickname'], roomOwner['nickname'], item['nickname']]);
     final roadMap = _list(room['partition_road_map']);
-    final live = jsonInt(raw['status']) == 2;
+    final live = jsonInt(raw['status'] ?? room['status']) == 2;
     final online = _online(room).ifEmpty(() => _online(raw));
     final total = _total(room).ifEmpty(() => _total(raw));
     return LiveRoom(

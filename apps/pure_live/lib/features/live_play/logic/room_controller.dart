@@ -359,7 +359,6 @@ class LiveRoomController extends ChangeNotifier {
   ChatConnection _chatConnection = ChatConnection.idle;
   double? _volumeBeforeMute;
   bool _danmakuSuspended = false;
-  bool _localReplayed = false;
 
   /// The room as known now (the card's data until the detail arrives).
   LiveRoom get room => isArchive
@@ -668,26 +667,6 @@ class LiveRoomController extends ChangeNotifier {
   /// closes; back, it connects again (what was said meanwhile is not
   /// fetched; no platform offers it).
   Future<void> setDanmakuSuspended({required bool suspended}) => _setDanmakuSuspended(suspended: suspended);
-
-  /// A message composed on this device (the local interaction, U.2k): a line
-  /// in the chat list at once, and over the picture when [fly]. It skips the
-  /// platform filters and the gift switch, as 3.x's local messages did; the
-  /// list shows it without waiting for the next frame.
-  /// Returns its line (null when nothing was added).
-  ChatLine? addLocal(LiveMessage message, {required bool fly}) => _addLocal(message, fly: fly);
-
-  /// A local gift's combo counted up (D08.4 c1): [message], its new count,
-  /// takes [line]'s place as the newest line ([ChatFeed.replace], as D07.1's
-  /// merged gifts: the line's "×N" pulses), at once and not over the
-  /// picture. A line no longer in the list (cleared, gone off its old end)
-  /// comes back as a new one. Returns the line now saying it.
-  ChatLine? replaceLocal(ChatLine line, LiveMessage message) => _replaceLocal(line, message);
-
-  /// Local danmaku sent here before the room was entered (D08.1 c6),
-  /// oldest first: at the top of the chat list, not over the picture, not
-  /// counted as new and past the platform filters, as [addLocal]. Once per
-  /// controller: a room handed back by the floating window has them already.
-  void replayLocal(List<LiveMessage> messages) => _replayLocal(messages);
 
   /// Blocks [userName]'s messages from now on and takes theirs off the list.
   Future<void> blockUser(String userName) => _blockUser(userName);

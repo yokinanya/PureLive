@@ -100,7 +100,9 @@ abstract final class _AppSettings {
   );
 
   /// Opt-in simultaneous audio in multiview; each cell keeps its room volume.
-  static const multiviewMixAudio = BoolSetting('multiviewMixAudio', section: 'app', defaultValue: false);
+  static const multiviewMixAudio = BoolSetting('multiviewMixAudio', section: 'app', defaultValue: true);
+  static const bilibiliIncognito = BoolSetting('bilibiliIncognito', section: 'app', defaultValue: false);
+  static const douyinIncognito = BoolSetting('douyinIncognito', section: 'app', defaultValue: true);
 
   /// Optional full-screen multiview chrome hiding; upgrades retain visible controls.
   static const multiviewAutoHideControls = BoolSetting(
@@ -330,6 +332,8 @@ abstract final class _AppSettings {
     autoSwitchCandidateLimit,
     roomLiveOpenPolicy,
     multiviewMixAudio,
+    bilibiliIncognito,
+    douyinIncognito,
     multiviewAutoHideControls,
     multiviewControlsCorner,
     multiviewProjectionDisplay,

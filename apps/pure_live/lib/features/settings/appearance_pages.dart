@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -411,7 +410,9 @@ class FontFamilyTile extends ConsumerWidget {
     final id = watchSetting(ref, setting);
     final library = ref.watch(fontLibraryProvider);
     final isDefault = id.isEmpty || id == setting.defaultValue;
-    final systemName = !kIsWeb && Platform.isWindows ? 'Microsoft YaHei' : i18n('font_system_default');
+    final systemName = !kIsWeb && defaultTargetPlatform == TargetPlatform.windows
+        ? 'Microsoft YaHei'
+        : i18n('font_system_default');
     return ListenableBuilder(
       listenable: library,
       builder: (context, _) => FutureBuilder<FontFamily?>(

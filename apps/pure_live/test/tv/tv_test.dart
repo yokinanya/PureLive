@@ -830,42 +830,6 @@ void main() {
     });
   }
 
-  testWidgets('TV local nickname opens the input presenter and survives leaving the page', (tester) async {
-    final services = await _pumpApp(tester);
-    addTearDown(() => _close(tester, services));
-    final original = TvTextInput.prompt;
-    addTearDown(() => TvTextInput.prompt = original);
-    String? answer = '  电视昵称  ';
-    final initialValues = <String>[];
-    TvTextInput.prompt =
-        (context, {required title, hint = '', text = '', subtitle, numeric = false, suffix, maxLength}) async {
-          expect(title, '本地昵称');
-          expect(maxLength, 20);
-          initialValues.add(text);
-          return answer;
-        };
-    unawaited(AppNavigator.toNamed<void>(RoutePath.kLocalInteraction));
-    await _settle(tester, rounds: 8);
-    final edit = find.byKey(const ValueKey('local-name-edit'));
-    expect(edit, findsOneWidget);
-    expect(find.byKey(const ValueKey('local-name-input')), findsNothing, reason: 'the TV page has no inline editor');
-    await tester.tap(edit);
-    await _settle(tester);
-    expect(find.text('电视昵称'), findsOneWidget);
-    answer = null;
-    await tester.tap(edit);
-    await _settle(tester);
-    expect(initialValues.last, '电视昵称');
-    expect(find.text('电视昵称'), findsOneWidget, reason: 'cancelling does not change the saved nickname');
-    await tester.binding.handlePopRoute();
-    await _settle(tester);
-    expect(
-      services.store.settings.get(Settings.localInteractionUserName),
-      '电视昵称',
-      reason: 'disposing the old inline controller must not overwrite the confirmed value',
-    );
-  });
-
   testWidgets('A06.9: TV sync address confirms trimmed input and cancel preserves it', (tester) async {
     final services = await _pumpApp(tester);
     addTearDown(() => _close(tester, services));
@@ -986,7 +950,6 @@ void main() {
     RoutePath.kRemoteSync,
     RoutePath.kIptv,
     RoutePath.kRecordSettings,
-    RoutePath.kLocalInteraction,
     RoutePath.kBackup,
     RoutePath.kLogs,
     RoutePath.kAbout,
@@ -1015,23 +978,6 @@ void main() {
         isNull,
         reason: 'initial focus belongs to the content',
       );
-      if (path == RoutePath.kLocalInteraction) {
-        final row = find.byKey(const ValueKey('local-settings-enabled'));
-        final frame = find.descendant(
-          of: row,
-          matching: find.byWidgetPredicate(
-            (widget) => widget is DecoratedBox && widget.position == DecorationPosition.foreground,
-          ),
-        );
-        expect(frame, findsOneWidget, reason: 'the enabled row needs the same visible TV frame as other settings');
-        final decoration = tester.widget<DecoratedBox>(frame).decoration as BoxDecoration;
-        expect(decoration.border, Border.all(color: LiveTvColors.focusFrame, width: 3));
-        expect(
-          first.context!.findAncestorWidgetOfExactType<Switch>(),
-          isNull,
-          reason: 'the row, not its visual switch, owns directional focus',
-        );
-      }
       await _press(tester, LogicalKeyboardKey.arrowUp);
       final afterUp = FocusManager.instance.primaryFocus!;
       if (afterUp != first) {
@@ -1041,29 +987,12 @@ void main() {
           reason: 'Up must not wrap from the first row to the bottom',
         );
       }
-      final visited = <FocusNode>{};
       for (var step = 0; step < 12; step++) {
         await _press(tester, LogicalKeyboardKey.arrowDown);
         final focused = FocusManager.instance.primaryFocus!;
-        visited.add(focused);
-        if (path == RoutePath.kLocalInteraction) {
-          var informational = false;
-          focused.context!.visitAncestorElements((element) {
-            informational |= element.widget.key == const ValueKey('local-settings-status');
-            return !informational;
-          });
-          expect(informational, isFalse, reason: 'the non-actionable status row is skipped');
-        }
         final page = tester.getRect(root);
         expect(focused.rect.top, greaterThanOrEqualTo(page.top - 1));
         expect(focused.rect.bottom, lessThanOrEqualTo(page.bottom + 1), reason: 'directional focus remains in view');
-      }
-      if (path == RoutePath.kLocalInteraction) {
-        expect(
-          visited.length,
-          greaterThanOrEqualTo(3),
-          reason: 'Down must advance through controls, not stay in an editor',
-        );
       }
       await tester.binding.handlePopRoute();
       await _settle(tester);

@@ -43,14 +43,13 @@ extensions.configure<com.android.build.api.dsl.ApplicationExtension> {
         targetCompatibility = JavaVersion.VERSION_17
     }
     defaultConfig {
-        // 3.x's id: the release build installs over 3.x and keeps its data (M15).
-        applicationId = "com.mystyle.purelive"
+        applicationId = "com.mystyle.purelive.personal"
         // 3.x's floor (its FFmpeg bundle needs API 26; M8 keeps that engine).
         minSdk = 26
         targetSdk = 37
         versionCode = flutter.versionCode
         versionName = flutter.versionName
-        manifestPlaceholders["appLabel"] = "纯粹直播"
+        manifestPlaceholders["appLabel"] = "纯粹直播自用版"
     }
 
     signingConfigs {
@@ -83,13 +82,13 @@ extensions.configure<com.android.build.api.dsl.ApplicationExtension> {
         // touch it or its data: own id, own name.
         debug {
             applicationIdSuffix = ".v4dev"
-            manifestPlaceholders["appLabel"] = "纯粹直播 v4dev"
+            manifestPlaceholders["appLabel"] = "纯粹直播自用版 v4dev"
             isMinifyEnabled = false
             isShrinkResources = false
         }
         maybeCreate("profile").apply {
             applicationIdSuffix = ".v4dev"
-            manifestPlaceholders["appLabel"] = "纯粹直播 v4dev"
+            manifestPlaceholders["appLabel"] = "纯粹直播自用版 v4dev"
         }
     }
 }

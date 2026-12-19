@@ -182,8 +182,7 @@ const _bottomKeys = [
   'live-play-video-follow',
   'live-play-danmaku-toggle',
   'live-play-danmaku-settings',
-  'local-composer-video',
-  'local-composer-star',
+
   'live-play-quality',
   'live-play-line',
   'live-play-orientation',
@@ -271,7 +270,7 @@ void main() {
         'live-play-video-follow',
         'live-play-danmaku-toggle',
         'live-play-danmaku-settings',
-        'local-composer-video',
+
         'live-play-quality',
         'live-play-line',
         'live-play-orientation',
@@ -284,7 +283,6 @@ void main() {
       expect(_in('live-play-video-follow', find.text('关注')), findsOneWidget);
       expect(tester.getSize(_in('live-play-video-follow', find.byType(DecoratedBox)).first).height, 32);
       // U.2k's composer in the middle, at most 420 wide.
-      expect(tester.getSize(_key('local-composer-video')).width, lessThanOrEqualTo(420));
       // Change 7: 60 % black at the edges.
       final shade = tester.widget<DecoratedBox>(_key('live-play-bottom-shade'));
       expect(((shade.decoration as BoxDecoration).gradient! as LinearGradient).colors.first, OnVideoColors.scrim);
@@ -306,7 +304,7 @@ void main() {
       await _close(tester, room);
     });
 
-    testWidgets('narrow (740): the composer folds into its star; no button drops', (tester) async {
+    testWidgets('narrow (740): all playback buttons stay reachable', (tester) async {
       final room = await _pump(tester, width: 740, height: 360);
       await _tap(tester, 'live-play-fullscreen');
       expect(_order(tester, _key('live-play-bottom-bar'), _bottomKeys), [
@@ -315,25 +313,18 @@ void main() {
         'live-play-video-follow',
         'live-play-danmaku-toggle',
         'live-play-danmaku-settings',
-        'local-composer-star',
+
         'live-play-quality',
         'live-play-line',
         'live-play-orientation',
         'live-play-video-fit',
         'live-play-fullscreen',
       ]);
-      // A08.13: the button opens the composer; the star is the style's.
-      expect(_in('local-composer-star', find.byIcon(AppIcons.localCompose)), findsOneWidget);
-      expect(_in('local-composer-star', find.byIcon(AppIcons.localStyle)), findsNothing);
-      // The star opens the field above the bar (U.2k c14).
-      await _tap(tester, 'local-composer-star');
-      expect(_key('local-composer-row'), findsOneWidget);
-      expect(tester.getRect(_key('local-composer-row')).bottom, lessThan(tester.getRect(_key('live-play-pause')).top));
       await _close(tester, room);
     });
 
-    testWidgets('local interaction off: no composer, the buttons keep their places', (tester) async {
-      final room = await _pump(tester, width: 852, height: 393, settings: {Settings.localInteractionEnabled: false});
+    testWidgets('fullscreen: no local composer, the buttons keep their places', (tester) async {
+      final room = await _pump(tester, width: 852, height: 393);
       await _tap(tester, 'live-play-fullscreen');
       expect(_key('local-composer-video'), findsNothing);
       expect(_key('local-composer-star'), findsNothing);
@@ -388,7 +379,7 @@ void main() {
         'live-play-video-follow',
         'live-play-danmaku-toggle',
         'live-play-danmaku-settings',
-        'local-composer-video',
+
         'live-play-quality',
         'live-play-line',
         'live-play-video-fit',
@@ -989,7 +980,7 @@ void main() {
       expect(find.descendant(of: top, matching: _key('live-play-video-follow')), findsOneWidget);
       expect(_order(tester, second, _topKeys), ['live-play-switch-room', 'live-play-audio-only', 'live-play-cast']);
       final first = _key('live-play-bottom-first-row');
-      expect(_order(tester, first, _bottomKeys), ['local-composer-video', 'live-play-quality', 'live-play-line']);
+      expect(_order(tester, first, _bottomKeys), ['live-play-quality', 'live-play-line']);
       expect(
         _order(
           tester,
@@ -1484,16 +1475,15 @@ void main() {
     // top bar; U.17a for iOS); U.13: "在新窗口打开" where the desktop shell
     // opens windows (A16.2: the Windows shell sets the launcher).
     const group1 = ['room-menu-switchRoom', 'room-menu-timer', 'room-menu-volume', 'room-menu-videoFit'];
-    const local = ['room-menu-localInteraction'];
     const passOn = ['room-menu-streamLink', 'room-menu-playbackInfo', 'room-menu-share', 'room-menu-external'];
     const cases = <(TargetPlatform, Size, List<String>)>[
-      (TargetPlatform.android, Size(393, 852), [...group1, 'room-menu-cast', ...passOn, ...local]),
-      (TargetPlatform.iOS, Size(393, 852), [...group1, ...passOn, ...local]),
-      (TargetPlatform.windows, Size(1280, 800), [...group1, ...passOn, 'room-menu-newWindow', ...local]),
-      (TargetPlatform.linux, Size(1280, 800), [...group1, ...passOn, ...local]),
-      (TargetPlatform.macOS, Size(1280, 800), [...group1, ...passOn, ...local]),
+      (TargetPlatform.android, Size(393, 852), [...group1, 'room-menu-cast', ...passOn]),
+      (TargetPlatform.iOS, Size(393, 852), [...group1, ...passOn]),
+      (TargetPlatform.windows, Size(1280, 800), [...group1, ...passOn, 'room-menu-newWindow']),
+      (TargetPlatform.linux, Size(1280, 800), [...group1, ...passOn]),
+      (TargetPlatform.macOS, Size(1280, 800), [...group1, ...passOn]),
     ];
-    const all = [...group1, 'room-menu-cast', ...passOn, 'room-menu-newWindow', ...local];
+    const all = [...group1, 'room-menu-cast', ...passOn, 'room-menu-newWindow'];
     List<String> menu() => [
       for (final key in all)
         if (_key(key).evaluate().isNotEmpty) key,

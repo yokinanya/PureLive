@@ -2,10 +2,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:live_core/live_core.dart';
 import 'package:live_ui/live_ui.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pure_live/features/live_play/danmaku/chat_chip.dart';
 import 'package:pure_live/features/live_play/danmaku/chat_feed.dart';
 import 'package:pure_live/features/live_play/danmaku/chat_list.dart';
 import 'package:pure_live/features/live_play/danmaku/fan_badge.dart';
-import 'package:pure_live/features/live_play/local_interaction/local_chat_line.dart';
 import 'package:pure_live/shared/danmaku/chat_list_settings.dart';
 
 import '../../support.dart';

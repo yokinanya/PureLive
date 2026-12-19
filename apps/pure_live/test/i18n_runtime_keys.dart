@@ -8,7 +8,6 @@ import 'package:live_media/live_media.dart';
 import 'package:live_store/live_store.dart';
 import 'package:live_ui/live_ui.dart';
 import 'package:pure_live/app/app_log.dart';
-import 'package:pure_live/features/live_play/local_interaction/logic/local_catalog.dart';
 import 'package:pure_live/features/live_play/logic/room_layout.dart';
 import 'package:pure_live/features/multiview/logic/multiview_overlay.dart';
 import 'package:pure_live/features/search/search_capability.dart';
@@ -45,12 +44,6 @@ List<String> get _fontSizes => [
 /// Every interpolated key literal in `lib/`, with what it can build.
 List<RuntimeKeyRule> runtimeKeyRules() {
   final notes = {for (final id in SiteIds.supported) ?SearchCapabilities.of(id).noteKey};
-  // D08.6: a pack's own words are built from its names
-  // (local_catalog.dart `_pack`).
-  Set<String> own(String Function(LocalPlatformPack pack) key, String generic) => {
-    for (final pack in LocalCatalog.packs)
-      if (key(pack) != generic) key(pack),
-  };
   return [
     (
       template: 'room_list_order_*',
@@ -174,38 +167,6 @@ List<RuntimeKeyRule> runtimeKeyRules() {
       keys: [for (var day = DateTime.monday; day <= DateTime.sunday; day++) 'live_play_weekday_$day'],
       optional: false,
     ),
-    // features/live_play/local_interaction/
-    (template: 'local_title_*', keys: [for (final id in LocalCatalog.titles) 'local_title_$id'], optional: false),
-    (
-      template: 'local_danmaku_preset_*',
-      keys: [for (final preset in LocalCatalog.presets) 'local_danmaku_preset_${preset.id}'],
-      optional: false,
-    ),
-    (
-      template: 'local_danmaku_placement_*',
-      keys: [for (final id in LocalCatalog.placementIds) 'local_danmaku_placement_$id'],
-      optional: false,
-    ),
-    (
-      template: 'local_danmaku_font_*',
-      keys: [for (final id in LocalCatalog.fontFamilyIds) 'local_danmaku_font_$id'],
-      optional: false,
-    ),
-    (
-      template: 'local_currency_*',
-      keys: [...own((pack) => pack.currencyKey, LocalCatalog.genericPack.currencyKey)],
-      optional: false,
-    ),
-    (
-      template: 'local_level_*',
-      keys: [...own((pack) => pack.levelKey, LocalCatalog.genericPack.levelKey)],
-      optional: false,
-    ),
-    (
-      template: 'local_badge_*',
-      keys: [...own((pack) => pack.badgeKey, LocalCatalog.genericPack.badgeKey)],
-      optional: false,
-    ),
     // features/live_play/player/bar_parts.dart
     (
       template: 'portrait_fullscreen_display_*',
@@ -249,15 +210,6 @@ Map<String, Iterable<String>> variableKeyTables() => {
     for (final section in SettingsSection.values) ...[section.titleKey, section.descriptionKey],
     for (final subpage in SettingsSubpage.values) subpage.titleKey,
     for (final (above, under) in settingsGroupNotes.values) ...[?above, ?under],
-  ],
-  'local interaction': [
-    for (final pack in [LocalCatalog.genericPack, ...LocalCatalog.packs]) ...[
-      pack.nameKey,
-      pack.currencyKey,
-      pack.levelKey,
-      pack.badgeKey,
-      for (final gift in LocalCatalog.giftsFor(pack.id)) gift.nameKey,
-    ],
   ],
   'search notes': [for (final id in SiteIds.supported) ?SearchCapabilities.of(id).noteKey],
 };

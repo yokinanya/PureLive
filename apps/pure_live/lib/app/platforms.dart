@@ -188,6 +188,7 @@ SiteRegistry buildSiteRegistry(PlatformDeps deps) {
       storedUid: () => settings.get(Settings.bilibiliUid),
       preferRaw: () => settings.get(Settings.bilibiliPreferRaw),
       additionalCodecs: () => !preferH264(),
+      incognito: () => settings.get(Settings.bilibiliIncognito),
     ),
     SiteIds.douyu: () => DouyuSite(
       http,
@@ -197,7 +198,12 @@ SiteRegistry buildSiteRegistry(PlatformDeps deps) {
       additionalCodecs: () => !preferH264(),
     ),
     SiteIds.huya: () => HuyaSite(http, cookies: cookies, preferH264: preferH264),
-    SiteIds.douyin: () => DouyinSite(http, cookies: cookies, preferH264: preferH264),
+    SiteIds.douyin: () => DouyinSite(
+      http,
+      cookies: cookies,
+      preferH264: preferH264,
+      incognito: () => settings.get(Settings.douyinIncognito),
+    ),
     SiteIds.kuaishou: () => KuaishouSite(http, cookies: cookies, preferH264: preferH264),
     SiteIds.cc: () => CcSite(http),
     SiteIds.twitch: () => TwitchSite(

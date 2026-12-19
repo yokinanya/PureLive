@@ -20,13 +20,12 @@ import 'package:live_ui/live_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pure_live/app/image_cache.dart';
 import 'package:pure_live/app/services.dart';
+import 'package:pure_live/features/live_play/danmaku/chat_chip.dart';
 import 'package:pure_live/features/live_play/danmaku/chat_feed.dart';
 import 'package:pure_live/features/live_play/danmaku/chat_list.dart';
 import 'package:pure_live/features/live_play/danmaku/chat_text.dart';
 import 'package:pure_live/features/live_play/danmaku/gift_line.dart';
 import 'package:pure_live/features/live_play/live_play_page.dart';
-import 'package:pure_live/features/live_play/local_interaction/local_chat_line.dart';
-import 'package:pure_live/features/live_play/local_interaction/logic/local_interaction.dart';
 import 'package:pure_live/routes/app_navigator.dart';
 import 'package:pure_live/routes/route_args.dart';
 import 'package:pure_live/routes/route_path.dart';
@@ -46,15 +45,6 @@ final Map<String, ThemeData> _themes = {
 
 /// The theme's chat text size (LiveTheme's bodyLarge).
 const double _themeSize = 14;
-
-const _profile = LocalProfile(
-  title: '听众',
-  name: 'Pure Live',
-  accent: 0xFF2E6FE0,
-  badge: '📺',
-  badgeName: '舰队等级',
-  level: 1,
-);
 
 const String _longName = '一个非常非常长的观众昵称用来测试换行';
 
@@ -97,26 +87,6 @@ Map<String, ChatLine> _lines() {
         message: '',
         color: LiveMessageColor.white,
         data: LiveGift(name: '小心心', count: 3, totalValue: 30000, unit: LiveGiftUnit.goldSeed),
-      ),
-    ),
-    'local': ChatLine.chat(
-      LiveMessage(
-        type: LiveMessageType.chat,
-        userName: 'Pure Live',
-        message: '本地的话',
-        color: LiveMessageColor.white,
-        isLocal: true,
-        data: _profile.toData(),
-      ),
-    ),
-    'localGift': ChatLine.gift(
-      LiveMessage(
-        type: LiveMessageType.gift,
-        userName: 'Pure Live',
-        message: '',
-        color: LiveMessageColor.white,
-        isLocal: true,
-        data: {..._profile.toData(), 'emoji': '🌶', 'giftName': '辣条', 'big': false, 'effect': 'none'},
       ),
     ),
     'superChat': ChatLine.superChat(
@@ -471,17 +441,6 @@ void main() {
           expect(value.style!.fontSize, closeTo(_piece(13, size), 0.001), reason: '$reason: the value, a size smaller');
           expect(tester.getSize(find.byType(GiftLine)).width, 360, reason: reason);
 
-          await _pumpLine(tester, _lines()['local']!, style: style, sizing: sizing);
-          final local = find.byType(LocalChatLine);
-          expect(local, findsOneWidget);
-          expect(_span(tester, '听众 · Pure Live：')!.style!.fontSize, size, reason: '$reason: the local name');
-          expect(_span(tester, '本地的话')!.style!.fontSize, size, reason: '$reason: the local words');
-          expect(_chipSize(tester, 'live-play-local-tag'), closeTo(_piece(12, size), 0.001), reason: '$reason: 本地');
-          expect(_chipSize(tester, 'live-play-local-badge'), closeTo(_piece(12, size), 0.001), reason: reason);
-
-          await _pumpLine(tester, _lines()['localGift']!, style: style, sizing: sizing);
-          expect(_span(tester, '辣条')!.style!.fontSize, size, reason: '$reason: the local gift');
-
           await _pumpLine(tester, _lines()['superChat']!, style: style, sizing: sizing);
           expect(_span(tester, '老板 · ')!.style!.fontSize, size, reason: '$reason: the super chat name');
           expect(_span(tester, '加油')!.style!.fontSize, size, reason: '$reason: the super chat words');
@@ -530,7 +489,7 @@ void main() {
             reason: '$reason: card',
           );
 
-          for (final kind in ['gift', 'local', 'superChat', 'notice', 'system']) {
+          for (final kind in ['gift', 'superChat', 'notice', 'system']) {
             await _pumpLine(tester, _lines()[kind]!, sizing: sizing);
             expect(tester.takeException(), isNull, reason: '$reason, $kind');
           }
@@ -626,26 +585,6 @@ void main() {
             }
           }
         }
-      }
-    });
-
-    testWidgets("D08.1's \"之前发的\" chip scales once, as the other chips", (tester) async {
-      final replayed = ChatLine.chat(
-        LiveMessage(
-          type: LiveMessageType.chat,
-          userName: 'Pure Live',
-          message: '之前的话',
-          color: LiveMessageColor.white,
-          isLocal: true,
-          data: {..._profile.toData(), 'replayed': true},
-        ),
-      );
-      for (final scale in [1.0, 2.0]) {
-        await _pumpLine(tester, replayed, textScale: scale);
-        final chip = tester.getRect(find.byKey(const ValueKey('live-play-local-replayed')));
-        final tag = tester.getRect(find.byKey(const ValueKey('live-play-local-tag')));
-        expect(chip.height, closeTo(18 * scale, 2), reason: '$scale');
-        expect(chip.height, closeTo(tag.height, 0.01), reason: '$scale: as 本地');
       }
     });
   });

@@ -12,19 +12,19 @@
 namespace {
 
 constexpr wchar_t kPrimaryInstanceMutex[] =
-    L"Local\\PureLive_Primary_Instance_v1";
+    L"Local\\PureLivePersonal_Primary_Instance_v1";
 
 // Native title shown by the taskbar, Alt+Tab and Task Manager (the Chinese app name);
 // the in-app title bar is drawn by Flutter. Escaped to keep the source ASCII.
 // The app renames the window while a room is open ("<streamer> - 纯粹直播",
 // docs/ui/compare/U.13 c11), so the main window is found by a property
 // instead of its title.
-constexpr wchar_t kWindowTitle[] = L"纯粹直播";
+constexpr wchar_t kWindowTitle[] = L"纯粹直播自用版";
 
 constexpr wchar_t kWindowClass[] = L"FLUTTER_RUNNER_WIN32_WINDOW";
 
 // Set on the main window only; extra windows share the class and title.
-constexpr wchar_t kPrimaryWindowProperty[] = L"PureLive.PrimaryWindow";
+constexpr wchar_t kPrimaryWindowProperty[] = L"PureLivePersonal.PrimaryWindow";
 
 BOOL CALLBACK FindPrimaryWindow(HWND window, LPARAM found) {
   wchar_t class_name[64] = {};
@@ -101,7 +101,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
       InstanceIdFromArguments(command_line_arguments);
   const std::wstring mutex_name =
       instance_id.empty() ? std::wstring(kPrimaryInstanceMutex)
-                          : L"Local\\PureLive_Instance_" + instance_id;
+                          : L"Local\\PureLivePersonal_Instance_" + instance_id;
   HANDLE instance_mutex = ::CreateMutexW(nullptr, TRUE, mutex_name.c_str());
   if (instance_mutex != nullptr && ::GetLastError() == ERROR_ALREADY_EXISTS) {
     if (instance_id.empty()) {
@@ -125,7 +125,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
     flutter::DartProject project(L"data");
 
     project.set_dart_entrypoint_arguments(std::move(command_line_arguments));
-    SetCurrentProcessExplicitAppUserModelID(L"com.mystyle.purelive");
+    SetCurrentProcessExplicitAppUserModelID(L"com.mystyle.purelive.personal");
     FlutterWindow window(project);
     Win32Window::Point origin(10, 10);
     Win32Window::Size size(1280, 720);

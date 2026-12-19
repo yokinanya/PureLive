@@ -152,12 +152,6 @@ void main() {
     expect(controller.volume, closeTo(0.65, 0.001));
     await tester.sendKeyEvent(LogicalKeyboardKey.keyF);
     await _settle(tester);
-    final field = find.byKey(const ValueKey('local-composer-input'));
-    await tester.enterText(field, 'typing m');
-    await tester.sendKeyEvent(LogicalKeyboardKey.keyM);
-    await _settle(tester);
-    expect(controller.volume, closeTo(0.65, 0.001), reason: 'M in an editor belongs to text input');
-    expect(tester.widget<TextField>(field).controller!.text, 'typing m');
     await _close(tester, services);
   }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
 
@@ -957,22 +951,13 @@ void main() {
       expect(DesktopWindow.fullScreen.value, isFalse, reason: 'closing the room also leaves native fullscreen');
     }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
 
-    testWidgets('middle leaves visible controls, text input and panels to their handlers', (tester) async {
+    testWidgets('middle leaves visible controls and panels to their handlers', (tester) async {
       final services = await _pump(tester, site: FakeSite(liveRoom()), danmaku: FakeDanmaku(), width: 1280);
       final top = tester.getTopLeft(find.byType(RoomPlayer)) + const Offset(100, 15);
       await tester.tapAt(top, buttons: kMiddleMouseButton, kind: PointerDeviceKind.mouse);
       await _settle(tester);
       expect(tester.widget<RoomPlayer>(find.byType(RoomPlayer)).display, RoomDisplay.inline);
       await _pictureClick(tester);
-      final field = find.byKey(const ValueKey('local-composer-input'));
-      await tester.enterText(field, '保留输入内容');
-      final text = tester.widget<TextField>(field).controller!
-        ..selection = const TextSelection(baseOffset: 0, extentOffset: 2);
-      await tester.pump();
-      await tester.tap(field, buttons: kMiddleMouseButton, kind: PointerDeviceKind.mouse);
-      await _settle(tester);
-      expect(text.text, '保留输入内容');
-      expect(text.selection, const TextSelection(baseOffset: 0, extentOffset: 2));
       expect(tester.widget<RoomPlayer>(find.byType(RoomPlayer)).display, RoomDisplay.fullscreen);
       await tester.tap(find.byKey(const ValueKey('live-play-menu')));
       // Build the new panel before advancing its entrance animation.
@@ -1065,7 +1050,7 @@ void main() {
       await _close(tester, services);
     }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
 
-    testWidgets('middle matches the fullscreen button after editing and interacting with a panel', (tester) async {
+    testWidgets('middle matches the fullscreen button after interacting with a panel', (tester) async {
       final outcomes = <({RoomDisplay display, bool systemFullscreen, bool panelOpen})>[];
       for (final middle in [false, true]) {
         final services = await _pump(tester, site: FakeSite(liveRoom()), danmaku: FakeDanmaku(), width: 1280);
@@ -1076,15 +1061,6 @@ void main() {
           await _settle(tester);
         }
         expect(tester.widget<RoomPlayer>(find.byType(RoomPlayer)).display, RoomDisplay.fullscreen);
-        final field = find.byKey(const ValueKey('local-composer-input'));
-        await tester.enterText(field, '保留输入内容');
-        final text = tester.widget<TextField>(field).controller!
-          ..selection = const TextSelection(baseOffset: 0, extentOffset: 2);
-        await tester.pump();
-        await tester.tap(field, buttons: kMiddleMouseButton, kind: PointerDeviceKind.mouse);
-        await _settle(tester);
-        expect(text.text, '保留输入内容');
-        expect(text.selection, const TextSelection(baseOffset: 0, extentOffset: 2));
         await tester.tap(find.byKey(const ValueKey('live-play-menu')));
         await tester.pump();
         await tester.pump(const Duration(seconds: 1));
@@ -1104,8 +1080,6 @@ void main() {
         ));
         await _close(tester, services);
       }
-      // Compare entry paths without prescribing how editing changes focus
-      // or requiring an unrelated Escape policy to stay as it is today.
       expect(outcomes.last, outcomes.first, reason: 'middle entry preserves the existing fullscreen button behavior');
     }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
   });

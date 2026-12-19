@@ -118,12 +118,13 @@ class _UpdateViewState extends ConsumerState<UpdateView> {
         _snapshot = _snapshot?.asLastKnown();
       });
     });
-    final platform = ref.watch(updateFeedProvider).platform;
+    final feed = ref.watch(updateFeedProvider);
+    final platform = feed.platform;
     final actions = <Widget>[
       IconButton(
         key: const ValueKey('version-refresh'),
         tooltip: i18n('refresh'),
-        onPressed: _loading ? null : _check,
+        onPressed: _loading || !feed.hasReleaseSource ? null : _check,
         icon: _loading
             ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
             : const Icon(AppIcons.refresh),
@@ -145,6 +146,11 @@ class _UpdateViewState extends ConsumerState<UpdateView> {
       body: AnimatedSwitcher(
         duration: const Duration(milliseconds: 200),
         child: switch ((_loading, _snapshot)) {
+          _ when !feed.hasReleaseSource => AppStatusView(
+            key: const ValueKey('fork-no-release-source'),
+            type: AppStatusType.empty,
+            title: i18n('version_fork_local'),
+          ),
           (true, null) => AppStatusView(
             key: const ValueKey('version-checking'),
             type: AppStatusType.loading,

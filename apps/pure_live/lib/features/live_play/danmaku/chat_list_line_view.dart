@@ -70,18 +70,6 @@ class ChatLineView extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final body = sizing.text(theme.textTheme.bodyLarge?.regular);
-    // U.2k c10: a local danmaku or gift has its own line; both keep the
-    // long press, right click and double tap (3.x; the gift's since A08.13).
-    if (line.message case final message? when message.isLocal) {
-      final local = LocalChatLine(message: message, showName: showName, sizing: sizing, merged: line.revision > 0);
-      return GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onLongPress: onActions,
-        onSecondaryTap: onActions,
-        onDoubleTap: onCopy,
-        child: local,
-      );
-    }
     switch (line.kind) {
       case ChatLineKind.system:
         // U.2a change 10: a small grey label in the middle; it keeps its

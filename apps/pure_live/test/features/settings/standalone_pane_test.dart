@@ -9,7 +9,6 @@ import 'package:pure_live/features/backup/backup_page.dart';
 import 'package:pure_live/features/backup/log_page.dart';
 import 'package:pure_live/features/iptv/iptv_data.dart';
 import 'package:pure_live/features/iptv/iptv_page.dart';
-import 'package:pure_live/features/live_play/local_interaction/local_interaction_settings_page.dart';
 import 'package:pure_live/features/record_settings/record_settings_page.dart';
 import 'package:pure_live/features/remote_receiver/playback_remote_page.dart';
 import 'package:pure_live/features/settings/settings_model.dart';
@@ -34,7 +33,6 @@ void main() {
   final destinations = [
     (SettingsSection.iptv, IptvPage, RoutePath.kIptv),
     (SettingsSection.recording, RecordSettingsPage, RoutePath.kRecordSettings),
-    (SettingsSection.localInteraction, LocalInteractionSettingsPage, RoutePath.kLocalInteraction),
     (SettingsSection.backup, BackupPage, RoutePath.kBackup),
     (SettingsSection.log, LogPage, RoutePath.kLogs),
     (SettingsSection.playbackRemote, PlaybackRemotePage, RoutePath.kPlaybackRemote),
@@ -75,11 +73,7 @@ void main() {
         // content geometry is covered by each page's backend fixture tests.
         if (section == SettingsSection.iptv || section == SettingsSection.recording) return;
         final Finder content;
-        if (section == SettingsSection.localInteraction) {
-          content = find
-              .descendant(of: find.byKey(const ValueKey('local-settings-list')), matching: find.byType(ConstrainedBox))
-              .first;
-        } else if (section == SettingsSection.playbackRemote) {
+        if (section == SettingsSection.playbackRemote) {
           content = find.byKey(const ValueKey('remote-control-enable'));
         } else {
           content = find.descendant(of: page, matching: find.byType(SettingsGroup)).first;
@@ -158,14 +152,14 @@ void main() {
     expect(find.byType(WebDavPage), findsNothing);
     expect(find.byKey(const ValueKey('settings-overview')), findsOneWidget);
   });
-  for (final section in [SettingsSection.localInteraction, SettingsSection.log]) {
+  for (final section in [SettingsSection.log]) {
     testWidgets('issue56: ${section.name} uses the immediate content stack on a narrow window (issue60)', (
       tester,
     ) async {
       final h = await pumpSettings(tester);
       await tapSettings(tester, settingsSection(section));
       expect(h.opened, isEmpty);
-      expect(find.byType(section == SettingsSection.log ? LogPage : LocalInteractionSettingsPage), findsOneWidget);
+      expect(find.byType(LogPage), findsOneWidget);
       await tester.binding.handlePopRoute();
       await settleSettings(tester);
       expect(find.byKey(const ValueKey('settings-overview')), findsOneWidget);

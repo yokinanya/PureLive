@@ -210,12 +210,9 @@ extension _LivePlayPageLayouts on _LivePlayPageState {
     );
   }
 
-  /// The strip, a divider and the chat with the details over it; with
-  /// [composerCollapsed] the local composer is a star on the chat list
-  /// (the portrait room's panel, A07.17 c3).
+  /// The strip, a divider, and the chat with the details over it.
   Widget _chatColumn(
     LiveRoomController controller, {
-    bool composerCollapsed = false,
     bool figuresBelowVideo = false,
     bool pickersInVideo = false,
     bool onScreen = true,
@@ -229,13 +226,7 @@ extension _LivePlayPageLayouts on _LivePlayPageState {
         Expanded(
           child: _withDetails(
             controller,
-            ChatPanel(
-              controller: controller,
-              detailsOpen: _details,
-              memory: _memory,
-              composerCollapsed: composerCollapsed,
-              visible: onScreen,
-            ),
+            ChatPanel(controller: controller, detailsOpen: _details, memory: _memory, visible: onScreen),
           ),
         ),
       ],
@@ -432,7 +423,7 @@ extension _LivePlayPageLayouts on _LivePlayPageState {
         ),
         stop: _memory.panelStop,
         onStop: (stop) => _memory.panelStop = stop,
-        content: _chatColumn(controller, composerCollapsed: true, pickersInVideo: settings.pickersInVideo),
+        content: _chatColumn(controller, pickersInVideo: settings.pickersInVideo),
         panels: _panelLayer(controller, portrait: true),
         keyboard: keyboard,
       );

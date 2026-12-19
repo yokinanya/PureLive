@@ -289,38 +289,6 @@ extension _RoomDanmakuOps on LiveRoomController {
     }
   }
 
-  ChatLine? _addLocal(LiveMessage message, {required bool fly}) {
-    if (_disposed || message.message.trim().isEmpty) return null;
-    final line = message.type == LiveMessageType.gift ? ChatLine.gift(message) : ChatLine.chat(message);
-    chat.add(line);
-    if (fly) _flying.add(message);
-    chat.flush();
-    return line;
-  }
-
-  ChatLine? _replaceLocal(ChatLine line, LiveMessage message) {
-    if (_disposed) return null;
-    final current = line.latest;
-    var next = ChatLine.gift(message, revision: current.revision + 1);
-    if (!chat.replace(current, next)) {
-      next = ChatLine.gift(message);
-      chat.add(next);
-    }
-    chat.flush();
-    return next;
-  }
-
-  void _replayLocal(List<LiveMessage> messages) {
-    if (_disposed || _localReplayed) return;
-    _localReplayed = true;
-    chat
-      ..addOldest([
-        for (final message in messages)
-          if (message.message.trim().isNotEmpty) ChatLine.chat(message),
-      ])
-      ..flush();
-  }
-
   /// Takes a viewer activity line back after it has been read: the room's
   /// website shows these briefly, not as chat history.
   void _expirePresence(ChatLine line) {

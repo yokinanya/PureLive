@@ -377,6 +377,24 @@ void main() {
   });
 
   group('S08 search', () {
+    test('skips a metadata-only wrapper and keeps nested room status and web ID', () {
+      final result = DouyinApi.searchRooms(
+        jsonEncode({
+          'status_code': 0,
+          'data': [
+            {
+              'lives': {'headline': 'Live now'},
+              'live_info': {
+                'room': {'id_str': '7000000000000000001', 'web_rid': '22', 'status': 2, 'title': 'Nested room'},
+              },
+            },
+          ],
+        }),
+      ).single;
+      expect(result.roomId, '22');
+      expect(result.isLiveNow, isTrue);
+    });
+
     test('live search without a login is NeedsLogin (2483); 3.x read it as no results', () {
       final fixture = _sample('S08-live-search-anon');
       expect((fixture.legacy as Map)['rooms'], isEmpty);

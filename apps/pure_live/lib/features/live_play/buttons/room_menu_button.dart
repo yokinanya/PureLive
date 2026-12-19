@@ -191,10 +191,6 @@ enum RoomMenuEntry {
 
   /// A new window (Windows).
   newWindow,
-
-  /// The local interaction panel (3.x's last entry, U.2k; only while the
-  /// local interaction is on).
-  localInteraction,
 }
 
 /// Whether [platform] offers DLNA casting: Android only, both the top bar's
@@ -206,10 +202,7 @@ bool castSupported(TargetPlatform platform) => platform == TargetPlatform.androi
 bool roomHasReplayCatalog(String platform) =>
     const {SiteIds.huya, SiteIds.douyu, SiteIds.bilibili, SiteIds.soop, SiteIds.chzzk}.contains(platform);
 
-/// The groups of the room menu (U.2f M1): watching, passing the room on,
-/// then the local interaction (3.x's last entry, U.2k), only while [local]
-/// (the `localInteraction.enabled` setting) is on; an empty group is left
-/// out.
+/// The two groups of the room menu: playback and sharing.
 ///
 /// Cast only where [cast] ([castSupported]); the new window only with
 /// [newWindow] (`DesktopWindow.offersNewWindow`: a desktop shell that opens
@@ -219,7 +212,6 @@ List<List<RoomMenuEntry>> roomMenuGroups({
   required bool iptv,
   required bool newWindow,
   required bool cast,
-  bool local = false,
   bool huya = false,
   bool replay = false,
   bool record = false,
@@ -248,7 +240,6 @@ List<List<RoomMenuEntry>> roomMenuGroups({
       if (!iptv) RoomMenuEntry.external,
       if (newWindow) RoomMenuEntry.newWindow,
     ],
-    [if (local) RoomMenuEntry.localInteraction],
   ])
     [
       for (final entry in group)
@@ -279,8 +270,7 @@ bool roomMenuOpensPanel(RoomMenuEntry entry) => switch (entry) {
   RoomMenuEntry.volume ||
   RoomMenuEntry.cast ||
   RoomMenuEntry.streamLink ||
-  RoomMenuEntry.playbackInfo ||
-  RoomMenuEntry.localInteraction => true,
+  RoomMenuEntry.playbackInfo => true,
   RoomMenuEntry.captureFrame ||
   RoomMenuEntry.localPlayer ||
   RoomMenuEntry.orientation ||
@@ -344,7 +334,6 @@ List<List<RoomMenuItem>> roomMenuItems(
         null,
       ),
       RoomMenuEntry.newWindow => (AppIcons.newWindow, i18n('open_in_new_window'), null),
-      RoomMenuEntry.localInteraction => (AppIcons.localInteraction, i18n('local_interaction_title'), null),
     };
     return (
       entry: entry,
@@ -363,7 +352,6 @@ List<List<RoomMenuItem>> roomMenuItems(
       iptv: controller.site.id == SiteIds.iptv,
       replay: roomHasReplayCatalog(controller.room.platform),
       newWindow: DesktopWindow.offersNewWindow(settings),
-      local: settings.get(Settings.localInteractionEnabled),
       cast: castSupported(defaultTargetPlatform),
       onBars: onBars,
       record: record && !controller.isArchive && controller.site.id != SiteIds.iptv,
@@ -508,8 +496,6 @@ class RoomMenuButton extends ConsumerWidget {
       case RoomMenuEntry.share:
         // An iPad's sheet points at the menu button (A18.1 c7).
         await shareRoom(room, origin: shareOrigin(context));
-      case RoomMenuEntry.localInteraction:
-        RoomPanelScope.maybeOf(context)?.open(RoomPanelKind.localInteraction);
       case RoomMenuEntry.newWindow:
         if (controller.isArchive) {
           AppNavigator.toast(i18n('archive_new_window_unavailable'));

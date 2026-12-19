@@ -40,7 +40,7 @@ internal class BackgroundGuidePlugin :
         private const val CHANNEL = "pure_live/background_guide"
 
         // RoomMediaNotification's audio_service channel.
-        private const val MEDIA_CHANNEL = "com.mystyle.purelive.audio"
+        private const val MEDIA_CHANNEL = "com.mystyle.purelive.personal.audio"
 
         // What tells the vendor builds apart (missing ones read as empty).
         private val PROPS = listOf(

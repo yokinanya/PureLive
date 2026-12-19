@@ -17,8 +17,6 @@ import 'package:pure_live/features/live_play/danmaku/message_panel.dart';
 import 'package:pure_live/features/live_play/dialogs/player_dialogs.dart';
 import 'package:pure_live/features/live_play/layout/room_panel.dart';
 import 'package:pure_live/features/live_play/layout/room_view_memory.dart';
-import 'package:pure_live/features/live_play/local_interaction/local_gift_effect.dart';
-import 'package:pure_live/features/live_play/local_interaction/local_interaction_scope.dart';
 import 'package:pure_live/features/live_play/logic/mini_window.dart';
 import 'package:pure_live/features/live_play/logic/reconnect_watch.dart';
 import 'package:pure_live/features/live_play/logic/room_backdrop.dart';
@@ -845,13 +843,6 @@ class _RoomPlayerState extends ConsumerState<RoomPlayer> {
     return EdgeInsets.only(top: top, bottom: bottom);
   }
 
-  /// What the local gift banner keeps clear of (D08.4): the bars, as the
-  /// flying gifts, and in fullscreen a cut-out at the sides.
-  EdgeInsets _bannerClearance() {
-    final sides = _inline ? EdgeInsets.zero : MediaQuery.paddingOf(context);
-    return _giftClearance() + EdgeInsets.only(left: sides.left, right: sides.right);
-  }
-
   /// The message's actions (U.2f 长按弹幕); the danmaku stand meanwhile
   /// (3.x paused the barrage until the sheet closed).
   Future<void> _openMessage(LiveMessage message) async {
@@ -875,7 +866,7 @@ class _RoomPlayerState extends ConsumerState<RoomPlayer> {
           key: const ValueKey('fullscreen-chat-panel'),
           title: i18n('danmaku_list'),
           onClose: close,
-          child: ChatPanel(controller: room, memory: memory, composerCollapsed: true),
+          child: ChatPanel(controller: room, memory: memory),
         ),
       );
     } finally {
@@ -1245,10 +1236,6 @@ class _RoomPlayerState extends ConsumerState<RoomPlayer> {
                 compactHeader: arrangement == ControlsArrangement.landscape && !_inline,
                 compactLeading: const PlayerBattery(),
               ),
-            // U.2k c9: the local gift banner, on its own layer in the middle of
-            // the picture, clear of the bars (D08.4).
-            if (LocalRoomScope.maybeOf(context) case final local?)
-              LocalGiftLayer(session: local, fullscreen: !_inline, clearance: _bannerClearance()),
             // U.2g c18: the replay mark stays whether the controls show or not.
             Positioned(
               left: 10 + (_inline ? 0 : padding.left),

@@ -63,13 +63,26 @@ final ReplaySample _homeWithoutTtwid = _fake('https://live.douyin.com/?from_nav=
 
 typedef _Setup = ({DouyinSite site, ReplayHttp http});
 
-_Setup _replay(List<Object> samples, {CookieVault? cookies, DateTime Function()? now, bool Function()? preferH264}) {
+_Setup _replay(
+  List<Object> samples, {
+  CookieVault? cookies,
+  DateTime Function()? now,
+  bool Function()? preferH264,
+  bool Function()? incognito,
+}) {
   final http = ReplayHttp([
     for (final sample in samples)
       if (sample is String) ReplaySample.load('$_root/$sample') else sample as ReplaySample,
   ], ignoredQuery: _ignored);
   return (
-    site: DouyinSite(http, cookies: cookies, now: now ?? () => _capturedAt, random: Random(1), preferH264: preferH264),
+    site: DouyinSite(
+      http,
+      cookies: cookies,
+      now: now ?? () => _capturedAt,
+      random: Random(1),
+      preferH264: preferH264,
+      incognito: incognito,
+    ),
     http: http,
   );
 }
@@ -586,33 +599,40 @@ void main() {
       expect(http.requests[4].url.query, matches(RegExp(r'&a_bogus=[^&]+$')), reason: '3.x sent it unsigned');
     });
 
-    test('signed in: live search results end the search', () async {
+    test('incognito keeps signed-in live search separate from guest browsing', () async {
       final vault = MemoryCookieVault()..set('douyin', 'sessionid=abc');
       addTearDown(vault.dispose);
       final live = Fixture.load('douyin', 'S08-live-search-anon').url;
-      final (:site, :http) = _replay([
-        _fake(
-          live.replace(queryParameters: {...live.queryParameters, 'count': '20', 'offset': '20'}).toString(),
-          body: {
-            'status_code': 0,
-            'data': [
-              {
-                'lives': {
-                  'rawdata': jsonEncode({
-                    'id_str': _roomId,
-                    'status': 2,
-                    'title': 't',
-                    'owner': {'web_rid': _webRid, 'nickname': 'n'},
-                  }),
+      final (:site, :http) = _replay(
+        [
+          'S01-home',
+          _fake(
+            live.replace(queryParameters: {...live.queryParameters, 'count': '20', 'offset': '20'}).toString(),
+            body: {
+              'status_code': 0,
+              'data': [
+                {
+                  'lives': {
+                    'rawdata': jsonEncode({
+                      'id_str': _roomId,
+                      'status': 2,
+                      'title': 't',
+                      'owner': {'web_rid': _webRid, 'nickname': 'n'},
+                    }),
+                  },
                 },
-              },
-            ],
-          },
-        ),
-      ], cookies: vault);
+              ],
+            },
+          ),
+        ],
+        cookies: vault,
+        incognito: () => true,
+      );
+      await site.getCategories(1, 30);
       final rooms = await site.searchRooms(keyword, page: 2, pageSize: 20);
       expect(rooms.single.roomId, _webRid);
-      expect(http.requests.single.headers['cookie'], 'sessionid=abc');
+      expect(http.requests.first.headers['cookie'] ?? '', isEmpty);
+      expect(http.requests.last.headers['cookie'], 'sessionid=abc');
     });
 
     test('a blank keyword sends nothing; the page size is limited to 1–50', () async {
