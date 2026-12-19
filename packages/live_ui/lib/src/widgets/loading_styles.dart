@@ -1,6 +1,6 @@
 import 'package:flutter_spinkit/flutter_spinkit.dart';
 import 'package:loading_animation_widget/loading_animation_widget.dart';
-import 'package:loading_indicator/loading_indicator.dart';
+import 'package:loading_indicator/loading_indicator.dart' as loading_indicator;
 import 'package:material_ui/material_ui.dart';
 
 typedef _Builder = Widget Function(Color color, double size, ColorScheme colors);
@@ -69,41 +69,41 @@ abstract final class LoadingStyles {
   };
 
   // loading_indicator: one colour, except the two coloured triangles.
-  static const Map<String, Indicator> _indicators = {
-    'ballPulse': Indicator.ballPulse,
-    'ballGridPulse': Indicator.ballGridPulse,
-    'ballClipRotate': Indicator.ballClipRotate,
-    'ballClipRotatePulse': Indicator.ballClipRotatePulse,
-    'squareSpin': Indicator.squareSpin,
-    'ballClipRotateMultiple': Indicator.ballClipRotateMultiple,
-    'ballPulseRise': Indicator.ballPulseRise,
-    'ballRotate': Indicator.ballRotate,
-    'cubeTransition': Indicator.cubeTransition,
-    'ballZigZag': Indicator.ballZigZag,
-    'ballZigZagDeflect': Indicator.ballZigZagDeflect,
-    'ballTrianglePath': Indicator.ballTrianglePath,
-    'ballTrianglePathColored': Indicator.ballTrianglePathColored,
-    'ballTrianglePathColoredFilled': Indicator.ballTrianglePathColoredFilled,
-    'ballScale': Indicator.ballScale,
-    'lineScale': Indicator.lineScale,
-    'lineScaleParty': Indicator.lineScaleParty,
-    'ballScaleMultiple': Indicator.ballScaleMultiple,
-    'ballPulseSync': Indicator.ballPulseSync,
-    'ballBeat': Indicator.ballBeat,
-    'lineScalePulseOut': Indicator.lineScalePulseOut,
-    'lineScalePulseOutRapid': Indicator.lineScalePulseOutRapid,
-    'ballScaleRipple': Indicator.ballScaleRipple,
-    'ballScaleRippleMultiple': Indicator.ballScaleRippleMultiple,
-    'ballSpinFadeLoader': Indicator.ballSpinFadeLoader,
-    'lineSpinFadeLoader': Indicator.lineSpinFadeLoader,
-    'triangleSkewSpin': Indicator.triangleSkewSpin,
-    'pacman': Indicator.pacman,
-    'ballGridBeat': Indicator.ballGridBeat,
-    'semiCircleSpin': Indicator.semiCircleSpin,
-    'ballRotateChase': Indicator.ballRotateChase,
-    'orbit': Indicator.orbit,
-    'audioEqualizer': Indicator.audioEqualizer,
-    'circleStrokeSpin': Indicator.circleStrokeSpin,
+  static const Map<String, loading_indicator.Indicator> _indicators = {
+    'ballPulse': loading_indicator.Indicator.ballPulse,
+    'ballGridPulse': loading_indicator.Indicator.ballGridPulse,
+    'ballClipRotate': loading_indicator.Indicator.ballClipRotate,
+    'ballClipRotatePulse': loading_indicator.Indicator.ballClipRotatePulse,
+    'squareSpin': loading_indicator.Indicator.squareSpin,
+    'ballClipRotateMultiple': loading_indicator.Indicator.ballClipRotateMultiple,
+    'ballPulseRise': loading_indicator.Indicator.ballPulseRise,
+    'ballRotate': loading_indicator.Indicator.ballRotate,
+    'cubeTransition': loading_indicator.Indicator.cubeTransition,
+    'ballZigZag': loading_indicator.Indicator.ballZigZag,
+    'ballZigZagDeflect': loading_indicator.Indicator.ballZigZagDeflect,
+    'ballTrianglePath': loading_indicator.Indicator.ballTrianglePath,
+    'ballTrianglePathColored': loading_indicator.Indicator.ballTrianglePathColored,
+    'ballTrianglePathColoredFilled': loading_indicator.Indicator.ballTrianglePathColoredFilled,
+    'ballScale': loading_indicator.Indicator.ballScale,
+    'lineScale': loading_indicator.Indicator.lineScale,
+    'lineScaleParty': loading_indicator.Indicator.lineScaleParty,
+    'ballScaleMultiple': loading_indicator.Indicator.ballScaleMultiple,
+    'ballPulseSync': loading_indicator.Indicator.ballPulseSync,
+    'ballBeat': loading_indicator.Indicator.ballBeat,
+    'lineScalePulseOut': loading_indicator.Indicator.lineScalePulseOut,
+    'lineScalePulseOutRapid': loading_indicator.Indicator.lineScalePulseOutRapid,
+    'ballScaleRipple': loading_indicator.Indicator.ballScaleRipple,
+    'ballScaleRippleMultiple': loading_indicator.Indicator.ballScaleRippleMultiple,
+    'ballSpinFadeLoader': loading_indicator.Indicator.ballSpinFadeLoader,
+    'lineSpinFadeLoader': loading_indicator.Indicator.lineSpinFadeLoader,
+    'triangleSkewSpin': loading_indicator.Indicator.triangleSkewSpin,
+    'pacman': loading_indicator.Indicator.pacman,
+    'ballGridBeat': loading_indicator.Indicator.ballGridBeat,
+    'semiCircleSpin': loading_indicator.Indicator.semiCircleSpin,
+    'ballRotateChase': loading_indicator.Indicator.ballRotateChase,
+    'orbit': loading_indicator.Indicator.orbit,
+    'audioEqualizer': loading_indicator.Indicator.audioEqualizer,
+    'circleStrokeSpin': loading_indicator.Indicator.circleStrokeSpin,
   };
 
   static const Set<String> _multiColour = {'ballTrianglePathColored', 'ballTrianglePathColoredFilled'};
@@ -127,7 +127,7 @@ abstract final class LoadingStyles {
       return SizedBox(
         width: size,
         height: size,
-        child: LoadingIndicator(
+        child: loading_indicator.LoadingIndicator(
           indicatorType: indicator,
           colors: _multiColour.contains(key) ? [color, colors.secondary, colors.primary] : [color],
         ),

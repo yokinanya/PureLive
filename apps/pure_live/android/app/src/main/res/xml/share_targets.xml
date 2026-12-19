@@ -9,6 +9,6 @@
         <data android:mimeType="application/json" />
         <data android:mimeType="application/gzip" />
         <data android:mimeType="application/octet-stream" />
-        <category android:name="com.mystyle.purelive.personal.dynamic_share_target" />
+        <category android:name="com.yokinanya.purelive.dynamic_share_target" />
     </share-target>
 </shortcuts>

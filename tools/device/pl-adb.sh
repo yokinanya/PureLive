@@ -10,31 +10,35 @@
 #   of the screen (screenshot, UI tree) first checks that the focused window
 #   belongs to $PL_APP; otherwise it prints "ABORT: foreground is <package>"
 #   and sends nothing.
-# - $PL_APP defaults to the test build com.mystyle.purelive.v4dev. The user's
-#   own install com.mystyle.purelive is refused by every function.
+# - $PL_APP defaults to the test build com.yokinanya.purelive.v4dev. The user's
+#   original com.mystyle.purelive and personal com.yokinanya.purelive installs
+#   are refused by every function.
 #
 # Settings are read on every call, so `PL_APP=... pl_front` and later exports
 # take effect without sourcing again:
 #   PL_DEVICE   adb serial (falls back to $D); required
-#   PL_APP      package under test (default com.mystyle.purelive.v4dev)
+#   PL_APP      package under test (default com.yokinanya.purelive.v4dev)
 #   PL_SHOTS    screenshot directory (default ./verify)
 #   PL_BACK_XY  "x y" of the app bar back arrow used by pl_home (default "80 228",
 #               the K90 in portrait)
 #   PL_FRONT_WAIT  seconds pl_front waits after starting the app (default 2)
 
-PL_PROTECTED_APP=com.mystyle.purelive
+PL_PROTECTED_APPS='com.mystyle.purelive com.yokinanya.purelive'
 PL_ACTIVITY=com.mystyle.purelive.MainActivity
 PL_DEVICE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-_pl_app() { printf '%s' "${PL_APP:-com.mystyle.purelive.v4dev}"; }
+_pl_app() { printf '%s' "${PL_APP:-com.yokinanya.purelive.v4dev}"; }
 _pl_dev() { printf '%s' "${PL_DEVICE:-${D:-}}"; }
 
 # Refuses to work on the user's own install or without a device.
 _pl_guard() {
-  if [ "$(_pl_app)" = "$PL_PROTECTED_APP" ]; then
-    echo "REFUSED: PL_APP is $PL_PROTECTED_APP (the user's own install); use the test build" >&2
-    return 1
-  fi
+  local protected_app
+  for protected_app in $PL_PROTECTED_APPS; do
+    if [ "$(_pl_app)" = "$protected_app" ]; then
+      echo "REFUSED: PL_APP is $protected_app (the user's own install); use the test build" >&2
+      return 1
+    fi
+  done
   if [ -z "$(_pl_dev)" ]; then
     echo "REFUSED: set PL_DEVICE (or D) to the adb serial, for example ip:5555" >&2
     return 1

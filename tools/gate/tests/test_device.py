@@ -31,8 +31,8 @@ FAKE_AAPT2 = r'''#!/usr/bin/env bash
 echo "package: name='$FAKE_PKG' versionCode='5001' versionName='4.0.0'"
 '''
 
-TEST_APP = 'com.mystyle.purelive.v4dev'
-USER_APP = 'com.mystyle.purelive'
+TEST_APP = 'com.yokinanya.purelive.v4dev'
+USER_APPS = ('com.mystyle.purelive', 'com.yokinanya.purelive')
 
 HAS_IMAGING = resize.Image is not None or bool(shutil.which('ffmpeg') and shutil.which('ffprobe'))
 
@@ -54,7 +54,7 @@ def image_size(path):
 
 UI_XML = (
     '<hierarchy><node index="0" text="" resource-id="" class="android.view.View" '
-    'package="com.mystyle.purelive.v4dev" content-desc="设置" checkable="false" '
+    'package="com.yokinanya.purelive.v4dev" content-desc="设置" checkable="false" '
     'bounds="[800,2200][1000,2400]" /><node index="1" text="关注" resource-id="" '
     'class="android.view.View" content-desc="" bounds="[0,2200][200,2400]" /></hierarchy>'
 )
@@ -120,10 +120,11 @@ class DeviceTest(unittest.TestCase):
         self.assertIn('-s fake-device shell input tap 1 2', self.calls())
 
     def test_users_own_install_refused(self):
-        for command in ('pl_front', 'pl_tap 1 2', 'pl_fg', 'pl_net off', 'pl_install x.apk'):
-            result = self.run_sh(command, PL_APP=USER_APP, FAKE_FG=USER_APP)
-            self.assertEqual(result.returncode, 1, command)
-            self.assertIn('REFUSED', result.stderr, command)
+        for user_app in USER_APPS:
+            for command in ('pl_front', 'pl_tap 1 2', 'pl_fg', 'pl_net off', 'pl_install x.apk'):
+                result = self.run_sh(command, PL_APP=user_app, FAKE_FG=user_app)
+                self.assertEqual(result.returncode, 1, command)
+                self.assertIn('REFUSED', result.stderr, command)
         self.assertEqual(self.calls(), [])
 
     def test_no_device_refused(self):
@@ -146,7 +147,7 @@ class DeviceTest(unittest.TestCase):
     def test_install_refuses_other_package(self):
         apk = self.dir / 'app.apk'
         apk.write_bytes(b'PK')
-        for package in (USER_APP, 'com.mystyle.purelive.next'):
+        for package in (*USER_APPS, 'com.mystyle.purelive.next'):
             result = self.run_sh(f'pl_install "{apk}"', FAKE_PKG=package)
             self.assertEqual(result.returncode, 1, package)
             self.assertIn('not a .v4dev test build', result.stderr)

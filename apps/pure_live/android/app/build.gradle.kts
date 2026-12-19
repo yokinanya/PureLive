@@ -43,7 +43,7 @@ extensions.configure<com.android.build.api.dsl.ApplicationExtension> {
         targetCompatibility = JavaVersion.VERSION_17
     }
     defaultConfig {
-        applicationId = "com.mystyle.purelive.personal"
+        applicationId = "com.yokinanya.purelive"
         // 3.x's floor (its FFmpeg bundle needs API 26; M8 keeps that engine).
         minSdk = 26
         targetSdk = 37

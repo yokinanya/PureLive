@@ -240,7 +240,7 @@ void main() {
     expect(guide.opened.single.first.action, 'android.settings.CHANNEL_NOTIFICATION_SETTINGS');
     expect(
       guide.opened.single.first.extras['android.provider.extra.CHANNEL_ID'],
-      'com.mystyle.purelive.personal.audio',
+      'com.yokinanya.purelive.audio',
     );
   });
 

@@ -66,7 +66,7 @@ Future<void> main() async {
         await shared.writeAsBytes(bytes, flush: true);
         const package = String.fromEnvironment(
           'PURELIVE_PROBE_PACKAGE',
-          defaultValue: 'com.mystyle.purelive.personal.v4dev',
+          defaultValue: 'com.yokinanya.purelive.v4dev',
         );
         scopedUri = 'content://$package.flutter.share_provider/cache/purelive-generated-file-probe.wav';
       } else {
