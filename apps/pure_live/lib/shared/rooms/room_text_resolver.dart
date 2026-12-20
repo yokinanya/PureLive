@@ -19,7 +19,7 @@ Future<LiveRoom?> resolveRoomReferenceText(
   if (target == null || cancel.isCancelled) return null;
   final known = await follows.find(target.platform, target.roomId);
   if (cancel.isCancelled) return null;
-  if (known != null) return known;
+  if (known != null && known.avatar.trim().isNotEmpty) return known;
   final site = sites.maybeOf(target.platform);
   final remaining = const Duration(seconds: 10) - watch.elapsed;
   if (site == null || remaining <= Duration.zero) return target;
@@ -30,10 +30,11 @@ Future<LiveRoom?> resolveRoomReferenceText(
     final detail = await Future.any<LiveRoom?>([metadata, cancel.whenCancelled.then((_) => null)])
         .timeout(remaining, onTimeout: () => target);
     if (cancel.isCancelled) return null;
-    return detail != null && detail.platform == target.platform ? detail : target;
+    if (detail != null && detail.platform == target.platform) return detail;
+    return known ?? target;
   } on NotFound {
     return null;
   } on Object {
-    return cancel.isCancelled ? null : target;
+    return cancel.isCancelled ? null : known ?? target;
   }
 }

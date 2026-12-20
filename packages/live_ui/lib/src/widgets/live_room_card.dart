@@ -739,7 +739,15 @@ class RoomCardSkeleton extends StatelessWidget {
 /// card.
 class RoomRow extends StatefulWidget {
   /// Creates the row.
-  const new({required this.data, this.onTap, this.onLongPress, this.trailing, super.key});
+  const new({
+    required this.data,
+    this.onTap,
+    this.onLongPress,
+    this.trailing,
+    this.subtitle,
+    this.showPlatformBadge = true,
+    super.key,
+  });
 
   /// What to show ([RoomCardData.anchorName] first, then the title).
   final RoomCardData data;
@@ -752,6 +760,12 @@ class RoomRow extends StatefulWidget {
 
   /// Shown at the end of the row (a status).
   final Widget? trailing;
+
+  /// Replaces the broadcast title with caller-provided content.
+  final Widget? subtitle;
+
+  /// Whether the avatar represents an account on a single platform.
+  final bool showPlatformBadge;
 
   /// The row's height before text scaling.
   static const double height = 64;
@@ -796,22 +810,23 @@ class _RoomRowState extends State<RoomRow> {
                     clipBehavior: Clip.none,
                     children: [
                       CommonAvatar(avatarUrl: data.avatarUrl, fallbackName: data.anchorName),
-                      Positioned(
-                        right: -3,
-                        bottom: -3,
-                        child: Container(
-                          key: const ValueKey('room-row-platform'),
-                          decoration: BoxDecoration(
-                            color: surface,
-                            borderRadius: BorderRadius.circular(6),
-                            border: Border.all(color: surface, width: 2),
-                          ),
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(5),
-                            child: PlatformLogo(data.platformId, size: 16),
+                      if (widget.showPlatformBadge)
+                        Positioned(
+                          right: -3,
+                          bottom: -3,
+                          child: Container(
+                            key: const ValueKey('room-row-platform'),
+                            decoration: BoxDecoration(
+                              color: surface,
+                              borderRadius: BorderRadius.circular(6),
+                              border: Border.all(color: surface, width: 2),
+                            ),
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(5),
+                              child: PlatformLogo(data.platformId, size: 16),
+                            ),
                           ),
                         ),
-                      ),
                     ],
                   ),
                 ),
@@ -826,12 +841,13 @@ class _RoomRowState extends State<RoomRow> {
                         overflow: TextOverflow.ellipsis,
                         style: styles.t15.copyWith(fontWeight: FontWeight.w600, height: 1.4, color: scheme.onSurface),
                       ),
-                      Text(
-                        data.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: styles.t13.copyWith(height: 1.4, color: scheme.onSurfaceVariant),
-                      ),
+                      widget.subtitle ??
+                          Text(
+                            data.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: styles.t13.copyWith(height: 1.4, color: scheme.onSurfaceVariant),
+                          ),
                     ],
                   ),
                 ),

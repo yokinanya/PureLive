@@ -15,6 +15,7 @@ import 'package:pure_live/app/services.dart';
 import 'package:pure_live/features/favorite/favorite_controller.dart';
 import 'package:pure_live/features/favorite/favorite_page.dart';
 import 'package:pure_live/features/favorite/favorite_rules.dart';
+import 'package:pure_live/features/favorite/follow_associations.dart';
 import 'package:pure_live/features/favorite/follow_refresher.dart';
 import 'package:pure_live/i18n/i18n.dart';
 import 'package:pure_live/routes/app_navigator.dart';
@@ -150,6 +151,22 @@ void main() {
     ]);
     expect(associations[anchor.identityKey]?.live.map((room) => room.identityKey), [live.identityKey]);
     expect(associations[anchor.identityKey]?.pending, 1);
+    expect(controller.liveCardAnchors('bilibili', associations), isEmpty);
+    expect(associations[anchor.identityKey]?.visibleMembers('bilibili').single.identityKey, anchor.identityKey);
+  });
+
+  test('associated offline accounts occupy one card while keeping their account count', () {
+    final first = room('bilibili', '1', status: LiveStatus.offline);
+    final second = room('douyin', '2', status: LiveStatus.offline);
+    final follows = [first, second];
+    final associations = projectFollowAssociations(
+      follows: follows,
+      groups: [RoomAssociationGroup(id: 'creator', rooms: follows)],
+      observations: const {},
+    );
+    expect(associationCardAnchors(follows, associations), [first]);
+    expect(groupCounts(follows, allPlatforms)[FollowGroup.offline], 2);
+    expect(associations[first.identityKey]?.visibleMembers('douyin'), [second]);
   });
 
   group('rules', () {
@@ -725,20 +742,7 @@ void main() {
         await tester.runAsync(() => Future<void>.delayed(const Duration(seconds: 1)));
         await tester.pumpAndSettle();
         expect(controller.platforms, [allPlatforms, 'douyu']);
-        await tester.runAsync(() async {
-          await tester.tap(find.byKey(const ValueKey('favorite-sort')).hitTestable());
-          await Future<void>.delayed(const Duration(seconds: 1));
-          await tester.pump();
-        });
-        await tester.pumpAndSettle();
-        expect(find.text(i18n('favorite_show_empty_platforms')), findsOneWidget);
-        await tester.runAsync(() async {
-          await tester.ensureVisible(find.byKey(const ValueKey('room-list-option-@empty-platforms')));
-          await tester.tap(find.byKey(const ValueKey('room-list-option-@empty-platforms')).hitTestable());
-          await Future<void>.delayed(const Duration(seconds: 1));
-          await tester.pump();
-        });
-        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('favorite-sort')), findsNothing);
         expect(controller.platforms, containsAll([allPlatforms, 'douyu', 'huya']));
         expect((await tester.runAsync(services.store.roomListPreferences.read))!.hideEmptyFavoritePlatforms, isFalse);
         expect(services.store.settings.get(Settings.hotAreasList), originalConfiguration);
@@ -749,32 +753,12 @@ void main() {
       }
     });
 
-    testWidgets('issue329 sort is reachable in the body and changes no network membership', (tester) async {
-      final a = room('douyu', 'a', nick: 'Amy', status: LiveStatus.live);
-      final z = room('douyu', 'z', nick: 'Zed', status: LiveStatus.live);
-      final (services, controller, site) = await pumpPage(tester, follows: [z, a], details: {'z': z, 'a': a});
+    testWidgets('issue329 sort is not shown on the follows page', (tester) async {
+      final (services, _, _) = await pumpPage(tester);
       try {
         await tester.runAsync(() => Future<void>.delayed(const Duration(seconds: 1)));
         await tester.pumpAndSettle();
-        final requests = List<String>.of(site.requested);
-        expect(find.byKey(const ValueKey('favorite-sort')), findsOneWidget);
-        await tester.runAsync(() async {
-          await tester.tap(find.byKey(const ValueKey('favorite-sort')).hitTestable());
-          await tester.pump(const Duration(seconds: 1));
-          await Future<void>.delayed(const Duration(seconds: 1));
-          await tester.pump();
-        });
-        await tester.pumpAndSettle();
-        await tester.runAsync(() async {
-          final option = find.byKey(const ValueKey('room-list-option-nameAscending'));
-          await tester.ensureVisible(option);
-          await tester.tap(option.hitTestable());
-          await Future<void>.delayed(const Duration(seconds: 1));
-          await tester.pump();
-        });
-        await tester.pumpAndSettle();
-        expect(controller.roomsFor(FollowGroup.live, allPlatforms).map((room) => room.roomId), ['a', 'z']);
-        expect(site.requested, requests, reason: 'presentation sorting is not a refresh request');
+        expect(find.byKey(const ValueKey('favorite-sort')), findsNothing);
         expect(controller.selectedViewAvailable, isTrue);
       } finally {
         await tester.pumpWidget(const SizedBox.shrink());
@@ -917,7 +901,7 @@ void main() {
         find.descendant(of: find.byKey(const ValueKey('status-button')), matching: find.byIcon(Icons.refresh_rounded)),
         findsNothing,
       );
-      expect(find.byKey(const ValueKey('favorite-refresh-tools')), findsOneWidget);
+      expect(find.byKey(const ValueKey('favorite-refresh-tools')), findsNothing);
       await tester.runAsync(services.close);
     });
 

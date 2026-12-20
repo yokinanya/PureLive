@@ -120,7 +120,9 @@ final class FavoriteController extends ChangeNotifier {
     return [...visible, ...candidates.where((room) => !room.isLiveNow)]
         .where((room) {
           final group = projected[room.identityKey];
-          return group == null ? room.isLiveNow : group.live.isNotEmpty && shownGroups.add(group.id);
+          return group == null
+              ? room.isLiveNow
+              : group.live.any((member) => onPlatform(member, forPlatform)) && shownGroups.add(group.id);
         })
         .toList(growable: false);
   }

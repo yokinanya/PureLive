@@ -11,7 +11,7 @@
   #define ArtifactVersion AppVersion
 #endif
 
-#define AppName "纯粹直播自用版"
+#define AppName "纯粹直播"
 #define AppGuid "5601EBE2-57B9-4248-83D7-1045ED188EC5"
 #define AppExeName "pure_live.exe"
 

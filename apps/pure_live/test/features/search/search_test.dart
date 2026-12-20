@@ -110,7 +110,7 @@ void main() {
   group('capabilities', () {
     test('every platform has an entry; YY and TwitCasting keywords find live rooms only (A-5)', () {
       for (final id in SiteIds.supported) {
-        expect(SearchCapabilities.of(id).native, isTrue, reason: id);
+        expect(SearchCapabilities.of(id).native || SearchCapabilities.of(id).webSearch, isTrue, reason: id);
       }
       expect(SearchCapabilities.of(SiteIds.yy).coverage, SearchCoverage.liveOnly);
       expect(SearchCapabilities.of(SiteIds.twitcasting).coverage, SearchCoverage.liveOnly);
@@ -1113,7 +1113,7 @@ void main() {
       expect(find.byType(SearchView), findsNothing);
     });
 
-    testWidgets('issue336: Douyin guest auth/risk refusal exposes one-tap web search and login recovery', (
+    testWidgets('Douyin search opens web search without native requests', (
       tester,
     ) async {
       final douyin = FakeSite(SiteIds.douyin, error: const NeedsLogin(SiteIds.douyin, 'status_code=2483'));
@@ -1124,19 +1124,13 @@ void main() {
       await tester.pump();
       await tester.tap(find.byKey(const ValueKey('search-submit')));
       await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('search-failed')), findsOneWidget);
-      final status = tester.widget<AppStatusView>(find.byKey(const ValueKey('search-failed')));
-      expect(status.type, AppStatusType.restricted);
-      expect(status.subtitle, contains('登录'));
+      expect(find.byKey(const ValueKey('search-unsupported')), findsOneWidget);
       expect(find.byKey(const ValueKey('status-button')), findsOneWidget);
-      expect(find.byKey(const ValueKey('status-secondary-button')), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('status-button')));
       await tester.pump();
       expect(webSearches.single['platform'], SiteIds.douyin);
-      await tester.tap(find.byKey(const ValueKey('status-secondary-button')));
-      await tester.pumpAndSettle();
-      expect(openedAccounts, [SiteIds.douyin]);
-      expect(douyin.calls, hasLength(2), reason: 'returning from login retries the search');
+      expect(openedAccounts, isEmpty);
+      expect(douyin.calls, isEmpty);
     });
 
     testWidgets('issue336: partial results with guest risk refusal show auth tag and login action', (tester) async {

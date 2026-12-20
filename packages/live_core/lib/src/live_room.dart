@@ -727,6 +727,7 @@ final class LiveRoom {
 
   /// A copy with the given fields replaced (identity cannot change).
   LiveRoom copyWith({
+    String? platform,
     String? userId,
     String? link,
     String? title,
@@ -775,7 +776,7 @@ final class LiveRoom {
         (nextAreaId == null || nextAreaId == this.areaId);
     return LiveRoom(
       roomId: roomId,
-      platform: platform,
+      platform: platform ?? this.platform,
       userId: userId ?? this.userId,
       link: link ?? this.link,
       title: title ?? this.title,

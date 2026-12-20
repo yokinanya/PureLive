@@ -827,7 +827,8 @@ class _SearchViewState extends ConsumerState<SearchView> {
       if (selected != null && (singleError is NeedsLogin || singleError is RiskControl)) {
         final canLogin = _canSignIn(selected.id);
         final canWeb = _model.canOpenWebSearch;
-        final subtitle = '${describeLoadError(singleError)}\n${_siteName(selected.id)}';
+        final detail = describeLoadError(singleError);
+        final subtitle = '$detail\n${_siteName(selected.id)}';
         if (canWeb && canLogin) {
           return AppStatusView(
             key: const ValueKey('search-failed'),

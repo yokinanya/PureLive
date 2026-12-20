@@ -135,10 +135,15 @@ abstract final class _SourcesWindowSettings {
   // ---- proxy (proxy_settings_controller.dart:11-18) ----
 
   /// Player proxy.
-  static const enableProxy = BoolSetting('enableProxy', section: 'proxy', defaultValue: false);
+  static const enableProxy = BoolSetting(
+    'enableProxy',
+    section: 'proxy',
+    defaultValue: false,
+    scope: SettingScope.local,
+  );
 
   /// Player proxy host.
-  static const proxyHost = StringSetting('proxyHost', section: 'proxy', defaultValue: '');
+  static const proxyHost = StringSetting('proxyHost', section: 'proxy', defaultValue: '', scope: SettingScope.local);
 
   /// Player proxy port; outside 1..65535 reads 7897 (3.x
   /// `normalizeStoredProxyPort`, proxy_routing.dart:9; J01.3).
@@ -146,22 +151,34 @@ abstract final class _SourcesWindowSettings {
     'proxyPort',
     section: 'proxy',
     defaultValue: 7897,
+    scope: SettingScope.local,
     min: 1,
     max: 65535,
     resetOutOfRange: true,
   );
 
   /// App (request) proxy.
-  static const enableAppProxy = BoolSetting('enableAppProxy', section: 'proxy', defaultValue: false);
+  static const enableAppProxy = BoolSetting(
+    'enableAppProxy',
+    section: 'proxy',
+    defaultValue: false,
+    scope: SettingScope.local,
+  );
 
   /// App proxy host.
-  static const appProxyHost = StringSetting('appProxyHost', section: 'proxy', defaultValue: '');
+  static const appProxyHost = StringSetting(
+    'appProxyHost',
+    section: 'proxy',
+    defaultValue: '',
+    scope: SettingScope.local,
+  );
 
   /// App proxy port; outside 1..65535 reads 7897 (as [proxyPort]).
   static const appProxyPort = IntSetting(
     'appProxyPort',
     section: 'proxy',
     defaultValue: 7897,
+    scope: SettingScope.local,
     min: 1,
     max: 65535,
     resetOutOfRange: true,

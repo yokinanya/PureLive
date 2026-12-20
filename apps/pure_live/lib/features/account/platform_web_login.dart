@@ -190,15 +190,6 @@ Future<List<({String name, String value})>> readWebCookies(
   return found;
 }
 
-/// The site [host] belongs to, whose cookies its pages share:
-/// `passport.douyu.com` → `douyu.com`, `login.sooplive.co.kr` →
-/// `sooplive.co.kr`.
-String siteDomain(String host) {
-  final labels = host.toLowerCase().split('.');
-  final keep = labels.length > 2 && labels[labels.length - 2].length <= 3 && labels.last.length == 2 ? 3 : 2;
-  return labels.length <= keep ? labels.join('.') : labels.sublist(labels.length - keep).join('.');
-}
-
 /// Removes the cookies of [domains] from the in-app browser, so an account
 /// signed out of the app is not picked up again; failures are logged.
 Future<void> clearWebCookies(List<Uri> domains) async {

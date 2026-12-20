@@ -87,6 +87,8 @@ class _WebSearchViewState extends ConsumerState<WebSearchView> {
   late final WebSearchRequest? _request = WebSearchRequest.parse(widget.arguments);
   late Uri? _current = _request?.uri;
   bool _opening = false;
+  bool _cookiesReady = false;
+  bool _cookiePrimeFailed = false;
   RoomLink? _found;
   final Set<RoomLink> _dismissed = {};
   int _page = 0;
@@ -97,6 +99,10 @@ class _WebSearchViewState extends ConsumerState<WebSearchView> {
   void initState() {
     super.initState();
     final request = _request;
+    if (request != null && _inApp) {
+      unawaited(_primeCookies(initial: true));
+      return;
+    }
     // No WebView here: the search goes to the system browser at once (3.x
     // opened it straight from the search page on Linux).
     if (request != null && !_inApp) {
@@ -106,19 +112,68 @@ class _WebSearchViewState extends ConsumerState<WebSearchView> {
     }
   }
 
+  /// Copies the saved login into the WebView cookie store before the first
+  /// page load, so the platform's web search opens in the same account state.
+  Future<void> _primeCookies({bool initial = false}) async {
+    final request = _request;
+    if (request == null || !_inApp) return;
+    if (!initial && mounted) {
+      setState(() {
+        _cookiesReady = false;
+        _cookiePrimeFailed = false;
+      });
+    }
+    try {
+      await primeSavedWebCookies(ref.read(appServicesProvider).cookies, platform: request.platform, page: request.uri);
+      if (mounted) {
+        setState(() {
+          _cookiesReady = true;
+          _cookiePrimeFailed = false;
+        });
+      }
+    } on Object {
+      if (mounted) {
+        setState(() {
+          _cookiesReady = true;
+          _cookiePrimeFailed = true;
+        });
+      }
+    }
+  }
+
   /// A page was shown: the bar names its room, unless the user closed the
   /// bar for that room (c4, c1: a dismissed room is not offered again).
   Future<void> _pageShown(Uri uri) async {
     _current = uri;
     final page = ++_page;
-    RoomLink? link;
-    try {
-      link = await LinkParser(ref.read(sitesProvider), ref.read(appServicesProvider).http).parse(uri.toString());
-    } on Object {
-      link = null;
-    }
+    final link = await _roomLink(uri);
     if (!mounted || page != _page) return;
-    setState(() => _found = link == null || _dismissed.contains(link) ? null : link);
+    if (link == null) {
+      await Future<void>.delayed(const Duration(milliseconds: 700));
+      if (!mounted || page != _page) return;
+      final retried = await _roomLink(uri);
+      if (!mounted || page != _page) return;
+      setState(() => _found = retried == null || _dismissed.contains(retried) ? null : retried);
+      return;
+    }
+    setState(() => _found = _dismissed.contains(link) ? null : link);
+  }
+
+  Future<RoomLink?> _roomLink(Uri uri) async {
+    final registry = ref.read(sitesProvider);
+    final request = _request;
+    if (request != null && request.platform == SiteIds.douyin) {
+      final site = registry.maybeOf(SiteIds.douyin);
+      if (site is LiveSiteLinks) {
+        final roomId = site.roomIdFromUrl(uri.toString());
+        if (roomId != null) return RoomLink(SiteIds.douyin, roomId);
+      }
+    }
+    try {
+      return await LinkParser(registry, ref.read(appServicesProvider).http).parse(uri.toString());
+    } on Object {
+      return null;
+    }
   }
 
   Future<void> _enter(RoomLink link) async {
@@ -188,32 +243,46 @@ class _WebSearchViewState extends ConsumerState<WebSearchView> {
         body: request == null
             ? _invalid(context)
             : inApp
-            ? LayoutBuilder(
-                builder: (context, constraints) => Stack(
-                  children: [
-                    Positioned.fill(
-                      child: InAppWebPage(
-                        initial: request.uri,
-                        desktopSite: true,
-                        progressHeight: 4,
-                        onPage: (uri) => unawaited(_pageShown(uri)),
-                        failureBuilder: _failure,
-                      ),
-                    ),
-                    if (_found case final link?)
-                      WebSearchRoomBar.place(
-                        width: constraints.maxWidth,
-                        bar: WebSearchRoomBar(
-                          platform: link.platform,
-                          roomId: link.roomId,
-                          onEnter: () => unawaited(_enter(link)),
-                          onDismiss: () => _dismiss(link),
-                        ),
-                      ),
-                  ],
-                ),
-              )
+            ? _inAppBody(request)
             : _external(context, request),
+      ),
+    );
+  }
+
+  Widget _inAppBody(WebSearchRequest request) {
+    if (!_cookiesReady) {
+      return const Center(key: ValueKey('web-search-cookie-progress'), child: CircularProgressIndicator());
+    }
+    if (_cookiePrimeFailed) {
+      return WebSearchFailure(
+        key: const ValueKey('web-search-cookie-failed'),
+        onRetry: () => unawaited(_primeCookies()),
+        onOpenExternal: () => unawaited(_openExternal(_current ?? request.uri)),
+      );
+    }
+    return LayoutBuilder(
+      builder: (context, constraints) => Stack(
+        children: [
+          Positioned.fill(
+            child: InAppWebPage(
+              initial: request.uri,
+              desktopSite: true,
+              progressHeight: 4,
+              onPage: (uri) => unawaited(_pageShown(uri)),
+              failureBuilder: _failure,
+            ),
+          ),
+          if (_found case final link?)
+            WebSearchRoomBar.place(
+              width: constraints.maxWidth,
+              bar: WebSearchRoomBar(
+                platform: link.platform,
+                roomId: link.roomId,
+                onEnter: () => unawaited(_enter(link)),
+                onDismiss: () => _dismiss(link),
+              ),
+            ),
+        ],
       ),
     );
   }

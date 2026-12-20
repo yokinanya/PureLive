@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
+import 'package:live_net/live_net.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pure_live/i18n/i18n.dart';
 
@@ -37,6 +38,80 @@ bool isWebPage(Uri? uri) => uri != null && (uri.scheme == 'http' || uri.scheme =
 const String desktopUserAgent =
     'Mozilla/5.0 (Windows NT 10.0; Win64; x64) '
     'AppleWebKit/537.36 (KHTML, like Gecko) Chrome/123.0.0.0 Safari/537.36';
+
+/// The registrable site domain of [host], used when cookies must apply to
+/// every subdomain of a platform rather than only the search host.
+String siteDomain(String host) {
+  final labels = host.toLowerCase().split('.');
+  final keep = labels.length > 2 && labels[labels.length - 2].length <= 3 && labels.last.length == 2 ? 3 : 2;
+  return labels.length <= keep ? labels.join('.') : labels.sublist(labels.length - keep).join('.');
+}
+
+/// Writes one WebView cookie.
+typedef WebCookieWriter = Future<void> Function({
+  required Uri url,
+  required String name,
+  required String value,
+  required String domain,
+});
+
+/// Parses the non-empty `name=value` pairs of a Cookie header.
+List<({String name, String value})> parseCookieHeader(String header) {
+  final parsed = <({String name, String value})>[];
+  for (final part in header.split(';')) {
+    final separator = part.indexOf('=');
+    if (separator <= 0) continue;
+    final name = part.substring(0, separator).trim();
+    final value = part.substring(separator + 1).trim();
+    if (name.isNotEmpty && value.isNotEmpty) parsed.add((name: name, value: value));
+  }
+  return List.unmodifiable(parsed);
+}
+
+/// Installs [cookieHeader] for [page]'s site before a WebView loads it.
+///
+/// Every cookie is scoped to the platform's registrable domain because a
+/// sign-in made on `live.douyin.com` must also reach `www.douyin.com`, and
+/// the reverse applies to other platforms.
+Future<void> primeWebCookies(Uri page, String cookieHeader, {WebCookieWriter? writer}) async {
+  final cookies = parseCookieHeader(cookieHeader);
+  if (cookieHeader.trim().isNotEmpty && cookies.isEmpty) {
+    throw const FormatException('Cookie header has no usable name=value pairs');
+  }
+  final domain = '.${siteDomain(page.host)}';
+  final write = writer ?? _writeWebCookie;
+  for (final cookie in cookies) {
+    await write(url: page, name: cookie.name, value: cookie.value, domain: domain);
+  }
+}
+
+/// Installs the saved login of [platform], when there is one, before opening
+/// [page] in the in-app browser.
+Future<void> primeSavedWebCookies(
+  CookieVault cookies, {
+  required String platform,
+  required Uri page,
+  WebCookieWriter? writer,
+}) async {
+  final header = cookies.cookieFor(platform)?.trim() ?? '';
+  if (header.isNotEmpty) await primeWebCookies(page, header, writer: writer);
+}
+
+Future<void> _writeWebCookie({
+  required Uri url,
+  required String name,
+  required String value,
+  required String domain,
+}) async {
+  final stored = await CookieManager.instance().setCookie(
+    url: WebUri.uri(url),
+    name: name,
+    value: value,
+    domain: domain,
+    isSecure: url.scheme == 'https',
+  );
+  if (!stored) throw StateError('WebView rejected cookie $name for $domain');
+}
 
 /// A web page in the app (3.x `WebSearchPage`'s and the web login's view):
 /// only http(s) navigation, untrusted certificates refused, the back key

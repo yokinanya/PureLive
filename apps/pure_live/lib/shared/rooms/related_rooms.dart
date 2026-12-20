@@ -11,6 +11,7 @@ import 'package:pure_live/i18n/i18n.dart';
 import 'package:pure_live/routes/app_navigator.dart';
 import 'package:pure_live/shared/rooms/related_rooms_controller.dart';
 import 'package:pure_live/shared/rooms/room_picker.dart';
+import 'package:pure_live/shared/rooms/room_cards.dart';
 import 'package:pure_live/shared/rooms/room_text_resolver.dart';
 import 'package:pure_live/shared/rooms/room_texts.dart';
 
@@ -171,7 +172,7 @@ class _RelatedRoomsDialogState extends ConsumerState<RelatedRoomsDialog> {
               ListTile(
                 key: ValueKey('related-room-${target.identityKey}'),
                 contentPadding: EdgeInsets.zero,
-                leading: _RelatedAvatar(room: target, size: 40),
+                leading: _RelatedAvatar(room: target, size: 40, store: widget.store),
                 title: Text(
                   target.nick.isEmpty ? target.roomId : target.nick,
                   maxLines: 1,
@@ -322,7 +323,7 @@ class _RelatedRoomSummaryState extends State<RelatedRoomSummary> {
                   constraints: const BoxConstraints(maxWidth: 280),
                   child: ActionChip(
                     key: ValueKey('related-quick-${target.identityKey}'),
-                    avatar: _RelatedAvatar(room: target, size: 28),
+                    avatar: _RelatedAvatar(room: target, size: 28, store: widget.store),
                     avatarBoxConstraints: const BoxConstraints.tightFor(width: 28, height: 28),
                     label: ConstrainedBox(
                       constraints: const BoxConstraints(minHeight: 28),
@@ -357,12 +358,18 @@ class _RelatedRoomSummaryState extends State<RelatedRoomSummary> {
 /// The stored avatar and source identity, with the same cached image/fallback
 /// policy as ordinary room cards. This does not resolve or refresh a room.
 class _RelatedAvatar extends StatelessWidget {
-  const new({required this.room, required this.size});
+  const new({required this.room, required this.size, required this.store});
   final LiveRoom room;
   final double size;
+  final LiveStore store;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => FutureBuilder<LiveRoom?>(
+    future: store.follows.find(room.platform, room.roomId),
+    builder: (context, snapshot) => _avatar(context, snapshot.data ?? room),
+  );
+
+  Widget _avatar(BuildContext context, LiveRoom room) {
     final scheme = Theme.of(context).colorScheme;
     final badge = size <= 28 ? 12.0 : 16.0;
     return SizedBox.square(
@@ -370,7 +377,7 @@ class _RelatedAvatar extends StatelessWidget {
       child: Stack(
         children: [
           CommonAvatar(
-            avatarUrl: room.avatar,
+            avatarUrl: normalizeImageUrl(room.avatar),
             fallbackName: room.nick.isEmpty ? room.roomId : room.nick,
             radius: size / 2,
           ),

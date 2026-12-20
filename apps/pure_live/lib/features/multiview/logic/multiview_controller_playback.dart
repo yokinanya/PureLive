@@ -85,7 +85,8 @@ extension _MultiviewControllerPlayback on MultiviewController {
       return;
     }
     if (!_current(cell, epoch)) return;
-    final room = cell._room = detail.withAudienceFallbackFrom(picked).fillFromDetail(picked);
+    final normalizedDetail = detail.platform == picked.platform ? detail : detail.copyWith(platform: picked.platform);
+    final room = cell._room = normalizedDetail.withAudienceFallbackFrom(picked).fillFromDetail(picked);
     unawaited(_guard(() => store.follows.update([room]), 'follow snapshot'));
     if (!room.isPlayableNow) {
       cell._stage = CellStage.offline;

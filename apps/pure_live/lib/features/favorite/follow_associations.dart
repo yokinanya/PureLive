@@ -1,5 +1,6 @@
 import 'package:live_core/live_core.dart';
 import 'package:live_store/live_store.dart';
+import 'package:pure_live/features/favorite/favorite_rules.dart';
 
 /// View of an explicitly associated group, anchored to a real follow.
 final class FollowAssociation {
@@ -21,6 +22,26 @@ final class FollowAssociation {
 
   /// Members whose current status could not be confirmed.
   int get pending => members.where((room) => room.isLiveStatusPending).length;
+
+  /// Members shown for the selected platform, with live accounts first.
+  List<LiveRoom> visibleMembers(String platform) {
+    final visible = members.where((room) => platform == SiteIds.all || room.platform == platform).toList();
+    return [
+      ...visible.where((room) => groupOf(room) == FollowGroup.live),
+      ...visible.where((room) => groupOf(room) != FollowGroup.live),
+    ];
+  }
+}
+
+/// Keep the first visible followed account for each association.
+List<LiveRoom> associationCardAnchors(List<LiveRoom> rooms, Map<String, FollowAssociation> associations) {
+  final shown = <String>{};
+  return rooms
+      .where((room) {
+        final association = associations[room.identityKey];
+        return association == null || shown.add(association.id);
+      })
+      .toList(growable: false);
 }
 
 /// Include every member of any group intersecting the requested follows.

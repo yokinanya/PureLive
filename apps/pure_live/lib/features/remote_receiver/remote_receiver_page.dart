@@ -543,6 +543,22 @@ class _RemoteReceiverPageState extends ConsumerState<RemoteReceiverPage> {
       padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
       child: Column(
         children: [
+          Row(
+            children: [
+              Icon(AppIcons.deviceComputer, size: 20, color: colors.primary),
+              const SizedBox(width: 8),
+              Expanded(child: Text(i18n('remote_sync_local_title'), style: styles.t15.copyWith(fontWeight: FontWeight.w600))),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              i18n('remote_sync_local_hint'),
+              style: styles.t12.copyWith(color: colors.onSurfaceVariant),
+            ),
+          ),
+          const SizedBox(height: 16),
           if (noAddress) ...[
             Container(
               key: const ValueKey('remote-sync-no-address'),
@@ -608,6 +624,29 @@ class _RemoteReceiverPageState extends ConsumerState<RemoteReceiverPage> {
             ],
           ],
           const SizedBox(height: 8),
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: colors.primaryContainer,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(AppIcons.info, size: 18, color: colors.onPrimaryContainer),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      i18n('remote_sync_security_hint'),
+                      style: styles.t12.copyWith(color: colors.onPrimaryContainer, height: 1.35),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
           SettingsSwitchRow(
             key: const ValueKey('remote-sync-accounts'),
             title: i18n('remote_sync_include_accounts'),
